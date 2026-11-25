@@ -1,9 +1,9 @@
 # Identitas Kelompok
 
-Nama Kelompok: [Nama Kelompok]
+Nama Kelompok: KRS28BJZ
 
 | No | Nama Lengkap | NIM | Akun GitHub |
 |:--:|--------------|-----|-------------|
-| 1 | NamaDepan NamaBelakang | 200510370311000 | @username1 |
-| 2 | NamaDepan NamaBelakang | 200510370311000 | @username2 |
-| 3 | NamaDepan NamaBelakang | 200510370311000 | @username3 |
+| 1 | Abdul Gofir Samjani | 202310370311136 | https://github.com/abdulgofirsamjani |
+| 2 | Fakhri Ziddan Akbar | 202310370311143 | https://github.com/FakhriZiddanAkbar |
+
