@@ -14,7 +14,7 @@ venv/
 # Data
 data/raw/
 data/processed/
-*.parquet
+*.[pP][aA][rR][qQ][uU][eE][tT]
 *.csv
 *.zip
 *.tar.gz
@@ -23,3 +23,6 @@ data/processed/
 # OS
 .DS_Store
 Thumbs.db
+
+# Dataset lokal berukuran besar
+/data/raw/
