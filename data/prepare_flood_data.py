@@ -7,18 +7,22 @@ Catatan nama berkas:
     mendelegasikan seluruh pemrosesan ke `src.pipeline`.
 
 Alur kerja:
-1. Membaca file Parquet sumber di `data/raw/` secara rekursif (mis.
+1. Dengan opsi `--download`, mengunduh hanya `data_files/*.parquet` dari repo
+   Hugging Face resmi ke `data/raw/` (struktur subfolder dipertahankan dan
+   progres ditampilkan). Unduhan dapat dilanjutkan dengan menjalankan ulang.
+2. Membaca file Parquet sumber di `data/raw/` secara rekursif (mis.
    `data/raw/data_files/20190510.parquet`..`NaT.parquet`).
-2. Menjalankan deduplikasi 16-shard berbasis DuckDB dan menerbitkan snapshot
+3. Menjalankan deduplikasi 16-shard berbasis DuckDB dan menerbitkan snapshot
    `data/processed/<revisi>/articles-00.parquet`..`articles-15.parquet` beserta
    `validation.json` secara atomik (atau memakai ulang snapshot jika revisi sama).
-3. Dengan opsi `--validate`, menghitung ulang seluruh metrik dan mencocokkannya
+4. Dengan opsi `--validate`, menghitung ulang seluruh metrik dan mencocokkannya
    terhadap `validation.json` serta metadata Parquet mentah.
 
 Sumber resmi dataset:
     https://huggingface.co/datasets/esteler-ai/idn-news-az/tree/main/data_files
 
 Cara menjalankan:
+    python data/prepare_flood_data.py --download
     python data/prepare_flood_data.py
     python data/prepare_flood_data.py --validate
     python -m src.pipeline --validate
@@ -45,6 +49,67 @@ from src.pipeline import (  # noqa: E402
 DATASET_REPO = "esteler-ai/idn-news-az"
 DATASET_FILES_URL = f"https://huggingface.co/datasets/{DATASET_REPO}/tree/main/data_files"
 EXPECTED_COLUMNS: tuple[str, ...] = COLUMNS
+DOWNLOAD_PATTERNS = ("data_files/*.parquet",)
+
+
+def unduh_dataset(raw_dir: Path = RAW_DIR) -> list[Path]:
+    """Unduh hanya part Parquet resmi IndoNews ke root data mentah."""
+    raw_path = Path(raw_dir).resolve()
+    dataset_dir = raw_path / "data_files"
+    try:
+        from huggingface_hub import snapshot_download
+    except ImportError as exc:
+        raise RuntimeError(
+            "Package huggingface_hub belum terpasang. Jalankan "
+            "python -m pip install -r requirements.txt lalu ulangi --download."
+        ) from exc
+
+    raw_path.mkdir(parents=True, exist_ok=True)
+    print(
+        f"[DOWNLOAD] Mengunduh {DATASET_REPO}:{DOWNLOAD_PATTERNS[0]} "
+        f"ke {raw_path} (progres Hugging Face ditampilkan di bawah)..."
+    )
+    try:
+        snapshot_download(
+            repo_id=DATASET_REPO,
+            repo_type="dataset",
+            allow_patterns=list(DOWNLOAD_PATTERNS),
+            local_dir=raw_path,
+        )
+    except Exception as exc:
+        raise RuntimeError(
+            f"Unduhan dataset {DATASET_REPO} gagal. Periksa koneksi internet "
+            "dan akses ke Hugging Face, lalu jalankan kembali perintah --download; "
+            f"file yang sudah selesai akan digunakan ulang. Detail: {exc}"
+        ) from exc
+
+    files = sorted(
+        path for path in dataset_dir.rglob("*")
+        if path.is_file() and path.suffix.lower() == ".parquet"
+    ) if dataset_dir.exists() else []
+    if not files:
+        raise RuntimeError(
+            f"Hugging Face tidak menghasilkan file Parquet pada {dataset_dir}. "
+            f"Pola yang diminta: {DOWNLOAD_PATTERNS[0]}"
+        )
+
+    other_files = sorted(
+        path for path in raw_path.rglob("*")
+        if path.is_file()
+        and path.suffix.lower() == ".parquet"
+        and not path.is_relative_to(dataset_dir)
+    )
+    if other_files:
+        examples = ", ".join(str(path) for path in other_files[:3])
+        raise RuntimeError(
+            f"Ditemukan Parquet di luar {dataset_dir}: {examples}. "
+            "Pipeline membaca data/raw secara rekursif; pindahkan file lain "
+            "keluar dari data/raw agar hanya Indonesian News AZ yang diproses."
+        )
+
+    total_bytes = sum(path.stat().st_size for path in files)
+    print(f"[OK] File Parquet IndoNews: {len(files)} file ({total_bytes:,} byte) di {dataset_dir}")
+    return files
 
 
 def _print_summary(report: dict, snapshot_dir: Path) -> None:
@@ -132,16 +197,34 @@ def main() -> None:
         action="store_true",
         help="Hanya validasi snapshot yang sudah ada tanpa membuat snapshot baru.",
     )
+    parser.add_argument(
+        "--download",
+        action="store_true",
+        help=(
+            "Unduh data_files/*.parquet dari Hugging Face ke data/raw/, "
+            "lalu jalankan preprocessing dan validasi."
+        ),
+    )
     args = parser.parse_args()
 
     try:
-        siapkan_data(
-            args.raw_dir,
-            args.processed_dir,
-            memory_limit=args.memory_limit,
-            threads=args.threads,
-            validate_only=args.validate,
-        )
+        if args.download:
+            unduh_dataset(args.raw_dir)
+            siapkan_data(
+                args.raw_dir,
+                args.processed_dir,
+                memory_limit=args.memory_limit,
+                threads=args.threads,
+                validate_only=False,
+            )
+        else:
+            siapkan_data(
+                args.raw_dir,
+                args.processed_dir,
+                memory_limit=args.memory_limit,
+                threads=args.threads,
+                validate_only=args.validate,
+            )
     except FileNotFoundError as exc:
         parser.exit(
             1,
