@@ -67,6 +67,9 @@ class BackendTests(unittest.TestCase):
         self.assertEqual({key: report[key] for key in expected}, expected)
         for key in ("missing_raw", "missing_dedup"):
             self.assertEqual(report[key], dict.fromkeys(SCHEMA, 2))
+        actual_files = [Path(path).name for path in self.snapshot.parquet_files]
+        self.assertEqual(report["parquet_files"], actual_files)
+        self.assertEqual(actual_files, sorted(actual_files))
         count, raw_count = self.con.sql("SELECT count(*), sum(salinan) FROM artikel").fetchone()
         self.assertEqual((count, raw_count), (8, 9))
 
@@ -140,6 +143,11 @@ class BackendTests(unittest.TestCase):
         self.assertEqual(
             compare(self.con, "2020-01-01", "2020-02-01", "2023-03-01", "2023-03-01").row(0),
             (0, 1, 1, None),
+        )
+        # Overlapping inclusive periods must count shared rows in both A and B.
+        self.assertEqual(
+            compare(self.con, "2022-01-01", "2022-01-03", "2022-01-01", "2022-01-01").row(0),
+            (3, 2, -1, -33.33),
         )
 
     def test_empty_results_and_input_validation(self):

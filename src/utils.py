@@ -62,7 +62,7 @@ def tokenisasi_kata(frame: pl.LazyFrame, kolom: str) -> pl.LazyFrame:
     """
     return (
         frame.select(normalisasi_teks(kolom).str.extract_all(r"[\p{L}\p{M}\p{N}]+").alias("kata"))
-        .explode("kata")
+        .explode("kata", empty_as_null=True)
         .filter(
             pl.col("kata").is_not_null()
             & (pl.col("kata").str.len_chars() >= 2)

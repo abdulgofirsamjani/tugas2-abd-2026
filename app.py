@@ -1,145 +1,121 @@
-import duckdb
-import polars as pl
-import plotly.express as px
+"""Pratinjau dashboard IndoNews Analytics yang terhubung ke backend Phase 2."""
+
 import plotly.graph_objects as go
 import streamlit as st
 
-# Konfigurasi Halaman Streamlit
+from src import pipeline
+from src.cache import (
+    cached_ringkasan_dataset,
+    cached_top_n,
+    cached_tren_artikel,
+)
+
+
+WINDOW_BY_INTERVAL = {
+    "1 DAY": (7, "ma_7d", "MA 7 Hari"),
+    "1 MONTH": (3, "ma_3_bulan", "MA 3 Bulan"),
+    "1 YEAR": (2, "ma_2_tahun", "MA 2 Tahun"),
+}
+
 st.set_page_config(
-    page_title="Big Data Analytics Dashboard",
-    page_icon="📊",
+    page_title="IndoNews Analytics",
+    page_icon="📰",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="expanded",
 )
 
-st.title("📊 Dashboard Analitik Big Data Indonesia")
-st.markdown("Produk Data Interaktif — Tugas 2 Kuliah Analisis Big Data")
-
-# --- Caching Data Pipeline dengan DuckDB ---
-@st.cache_data
-def load_and_aggregate_data():
-    con = duckdb.connect()
-
-    # Query contoh menggunakan DuckDB in-memory / Parquet reader
-    # Mahasiswa mengganti path ini dengan dataset tim masing-masing
-    sql_query = """
-        SELECT
-            'Wilayah ' || (range % 5 + 1) AS wilayah,
-            range AS id,
-            DATE '2026-01-01' + INTERVAL (range % 365) DAYS AS tanggal,
-            ROUND(20.0 + (range % 15) * 1.1 + (range % 3), 2) AS nilai_metrik,
-            CASE WHEN range % 7 = 0 THEN 'Kategori A'
-                 WHEN range % 7 IN (1, 2) THEN 'Kategori B'
-                 ELSE 'Kategori C' END AS kategori
-        FROM range(50000);
-    """
-    try:
-        df_hasil = con.sql(sql_query).pl()
-    except (AttributeError, Exception):
-        df_hasil = pl.from_arrow(con.execute(sql_query).arrow())
-    return df_hasil
-
-df = load_and_aggregate_data()
-
-# --- Sidebar Filters ---
-st.sidebar.header("🔍 Filter Analisis")
-
-daftar_wilayah = sorted(df["wilayah"].unique().to_list())
-wilayah_terpilih = st.sidebar.multiselect(
-    "Pilih Wilayah:",
-    options=daftar_wilayah,
-    default=daftar_wilayah[:3]
+st.title("📰 IndoNews Analytics")
+st.caption(
+    "Dashboard Analitik Interaktif — Tugas 2 Analisis Big Data "
+    "(esteler-ai/idn-news-az)"
 )
 
-daftar_kategori = sorted(df["kategori"].unique().to_list())
-kategori_terpilih = st.sidebar.multiselect(
-    "Pilih Kategori:",
-    options=daftar_kategori,
-    default=daftar_kategori
-)
+try:
+    snapshot = pipeline.get_snapshot()
+except (FileNotFoundError, ValueError, RuntimeError, PermissionError) as exc:
+    st.info(str(exc))
+    st.stop()
 
-# Filter Dataframe menggunakan Polars
-df_terfilter = df.filter(
-    (pl.col("wilayah").is_in(wilayah_terpilih)) &
-    (pl.col("kategori").is_in(kategori_terpilih))
+st.sidebar.header("🔍 Pengaturan Pratinjau")
+interval = st.sidebar.selectbox(
+    "Interval Agregasi:",
+    options=list(WINDOW_BY_INTERVAL.keys()),
+    index=1,
 )
+jumlah_baris = st.sidebar.slider(
+    "Jumlah Baris Tabel Artikel:",
+    min_value=10,
+    max_value=100,
+    value=20,
+    step=10,
+)
+st.sidebar.caption(f"Revisi snapshot: `{snapshot.revision[:12]}...`")
 
-# --- KPI Metric Cards ---
+ringkasan = cached_ringkasan_dataset(snapshot).row(0, named=True)
+
+total_artikel = int(ringkasan["total_artikel"])
+url_unik = int(ringkasan["url_unik"])
+rata_panjang = ringkasan["rata_panjang_artikel"]
+tanggal_puncak = ringkasan["tanggal_puncak"]
+volume_puncak = int(ringkasan["volume_puncak"])
+
 col1, col2, col3, col4 = st.columns(4)
+col1.metric("Total Artikel", f"{total_artikel:,}")
+col2.metric("URL Unik", f"{url_unik:,}")
+col3.metric(
+    "Rata-rata Panjang Isi",
+    f"{rata_panjang:,.0f} kar" if rata_panjang is not None else "—",
+)
+col4.metric(
+    "Tanggal Puncak",
+    str(tanggal_puncak) if tanggal_puncak is not None else "—",
+    help=f"Volume puncak: {volume_puncak:,} artikel",
+)
 
-total_baris = df_terfilter.shape[0]
-rata_metrik = df_terfilter["nilai_metrik"].mean() if total_baris > 0 else 0.0
-maks_metrik = df_terfilter["nilai_metrik"].max() if total_baris > 0 else 0.0
-jumlah_wilayah = len(wilayah_terpilih)
+tab_tren, tab_tabel = st.tabs(["📈 Tren Temporal", "📋 Cuplikan Artikel"])
 
-col1.metric("Total Data Terfilter", f"{total_baris:,}")
-col2.metric("Rata-rata Metrik", f"{rata_metrik:.2f}")
-col3.metric("Nilai Maksimum", f"{maks_metrik:.2f}")
-col4.metric("Wilayah Aktif", f"{jumlah_wilayah}")
+with tab_tren:
+    st.subheader("Tren Volume Pemberitaan dan Rata-rata Bergerak")
+    window_size, ma_col, ma_label = WINDOW_BY_INTERVAL[interval]
+    df_tren = cached_tren_artikel(snapshot, interval, window_size=window_size)
 
-# --- Tab Layout ---
-tab1, tab2, tab3 = st.tabs(["📈 Analisis Temporal", "📊 Distribusi & Komposisi", "📋 Tabel Data"])
-
-with tab1:
-    st.subheader("Tren Waktu dan Rata-rata Bergerak")
-    if total_baris > 0:
-        # Agregasi Polars per tanggal
-        df_tren = (
-            df_terfilter
-            .group_by("tanggal")
-            .agg(
-                [
-                    pl.col("nilai_metrik").mean().round(2).alias("rata_nilai"),
-                    pl.len().alias("volume")
-                ]
-            )
-            .sort("tanggal")
-            .with_columns(
-                pl.col("rata_nilai").rolling_mean(window_size=7).round(2).alias("ma_7d")
-            )
-            .to_pandas()
-        )
+    if not df_tren.is_empty():
+        periode = df_tren["periode_waktu"].to_list()
+        volume = df_tren["volume"].to_list()
+        moving_avg = df_tren[ma_col].to_list()
 
         fig_tren = go.Figure()
         fig_tren.add_trace(
             go.Scatter(
-                x=df_tren["tanggal"],
-                y=df_tren["rata_nilai"],
+                x=periode,
+                y=volume,
                 mode="lines",
-                name="Nilai Harian",
-                line=dict(color="#93c5fd", width=1)
+                name="Volume Artikel",
+                line=dict(color="#93c5fd", width=1.5),
             )
         )
         fig_tren.add_trace(
             go.Scatter(
-                x=df_tren["tanggal"],
-                y=df_tren["ma_7d"],
+                x=periode,
+                y=moving_avg,
                 mode="lines",
-                name="Tren 7 Hari (MA)",
-                line=dict(color="#1d4ed8", width=2.5)
+                name=ma_label,
+                line=dict(color="#1d4ed8", width=2.5),
             )
         )
         fig_tren.update_layout(
             template="plotly_white",
             hovermode="x unified",
-            xaxis=dict(rangeslider=dict(visible=True))
+            xaxis=dict(rangeslider=dict(visible=True)),
+            yaxis_title="Jumlah Artikel",
         )
-        st.plotly_chart(fig_tren, use_container_width=True)
+        st.plotly_chart(fig_tren, width="stretch")
     else:
-        st.warning("Tidak ada data yang cocok dengan kombinasi filter terpilih.")
+        st.warning("Tidak ada data bertanggal valid pada snapshot saat ini.")
 
-with tab2:
-    st.subheader("Distribusi Nilai Berdasarkan Kategori")
-    if total_baris > 0:
-        fig_box = px.box(
-            df_terfilter.to_pandas(),
-            x="kategori",
-            y="nilai_metrik",
-            color="wilayah",
-            template="plotly_white"
-        )
-        st.plotly_chart(fig_box, use_container_width=True)
+    st.dataframe(df_tren, width="stretch", hide_index=True)
 
-with tab3:
-    st.subheader("Cuplikan Data Terstruktur")
-    st.dataframe(df_terfilter.head(100).to_pandas(), use_container_width=True)
+with tab_tabel:
+    st.subheader("Cuplikan Artikel Terbaru")
+    df_artikel = cached_top_n(snapshot, jumlah_baris, order_by="terbaru")
+    st.dataframe(df_artikel, width="stretch", hide_index=True)
