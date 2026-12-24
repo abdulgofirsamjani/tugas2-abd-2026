@@ -6,20 +6,6 @@ from typing import Union
 import polars as pl
 
 
-def format_rupiah(nilai: Union[int, float]) -> str:
-    """Memformat nilai numerik menjadi representasi mata uang Rupiah Indonesia (Rp).
-
-    Args:
-        nilai: Angka numerik (integer atau float).
-
-    Returns:
-        str: String terformat seperti 'Rp 1.500.000'.
-    """
-    if nilai is None:
-        return "Rp 0"
-    return f"Rp {nilai:,.0f}".replace(",", ".")
-
-
 def format_angka_ringkas(angka: Union[int, float]) -> str:
     """Memformat angka besar menjadi notasi ringkas (K, M, B).
 
@@ -40,19 +26,6 @@ def format_angka_ringkas(angka: Union[int, float]) -> str:
         return f"{angka / 1_000:.1f} K"
     else:
         return f"{angka:.2f}"
-
-
-def load_parquet_aman(filepath_glob: str) -> pl.DataFrame:
-    """Membaca file Parquet menggunakan Polars scan lazy evaluation yang aman.
-
-    Args:
-        filepath_glob: Pola path file (misal 'data/*.parquet').
-
-    Returns:
-        pl.DataFrame: Hasil evaluasi DataFrame.
-    """
-    return pl.scan_parquet(filepath_glob).collect()
-
 
 
 # Daftar internal kata fungsi umum bahasa Indonesia. Negasi seperti "tidak",
@@ -82,13 +55,18 @@ def normalisasi_teks(kolom: str) -> pl.Expr:
 
 
 def tokenisasi_kata(frame: pl.LazyFrame, kolom: str) -> pl.LazyFrame:
-    """Ekstrak kata Unicode dan singkirkan token angka murni serta stopword."""
+    """Ekstrak kata Unicode dan singkirkan token angka murni serta stopword.
+
+    Pola regex memakai kelas kategori Unicode Rust (`\\p{L}`, `\\p{M}`, `\\p{N}`)
+    yang aman dijalankan di engine default maupun streaming pada Polars target.
+    """
     return (
         frame.select(normalisasi_teks(kolom).str.extract_all(r"[\p{L}\p{M}\p{N}]+").alias("kata"))
         .explode("kata")
         .filter(
-            (pl.col("kata").str.len_chars() >= 2)
-            & pl.col("kata").str.contains(r"\p{L}")
+            pl.col("kata").is_not_null()
+            & (pl.col("kata").str.len_chars() >= 2)
+            & pl.col("kata").str.contains(r"\p{L}", literal=False)
             & ~pl.col("kata").is_in(STOPWORDS_ID)
         )
     )
@@ -151,3 +129,27 @@ def deteksi_anomali_iqr_polars(
         ((pl.col(col_name) < q1 - multiplier * iqr) | (pl.col(col_name) > q3 + multiplier * iqr))
         .alias("is_outlier")
     )
+
+
+# --- Fungsi warisan template (tidak dipakai di pipeline inti IndoNews Analytics) ---
+
+
+def format_rupiah(nilai: Union[int, float]) -> str:
+    """[Warisan template] Memformat nilai numerik menjadi Rupiah Indonesia (Rp).
+
+    Tidak digunakan oleh pipeline inti IndoNews Analytics. Dipertahankan untuk
+    kompatibilitas antarmuka template awal.
+    """
+    if nilai is None:
+        return "Rp 0"
+    return f"Rp {nilai:,.0f}".replace(",", ".")
+
+
+def load_parquet_aman(filepath_glob: str) -> pl.DataFrame:
+    """[Warisan template] Membaca file Parquet memakai Polars lazy scan.
+
+    Tidak digunakan oleh pipeline inti IndoNews Analytics (pembacaan snapshot
+    menggunakan `src.pipeline.koneksi_dataset` dan DuckDB). Dipertahankan untuk
+    kompatibilitas antarmuka template awal.
+    """
+    return pl.scan_parquet(filepath_glob).collect()

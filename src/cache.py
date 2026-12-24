@@ -42,7 +42,7 @@ def cached_tren_artikel(
     return pl.concat(
         hitung_moving_average_polars(period, window_size=window_size, interval=interval)
         for period in yearly.partition_by("tahun", include_key=False)
-    )
+    ).sort("periode_waktu")
 
 
 @st.cache_data(ttl=3600, max_entries=32, show_spinner=False)

@@ -193,6 +193,10 @@ def _sql_path(path: Path) -> str:
     return "'" + str(path).replace("'", "''") + "'"
 
 
+def _bucket_id(partition: Path) -> int:
+    return int(partition.name.split("=", 1)[1])
+
+
 def _deduplicate(con: duckdb.DuckDBPyConnection, files: list[str], stage: Path, output: Path) -> None:
     # Equal links always share a bucket. GROUP BY still compares all four original values.
     con.read_parquet(files, union_by_name=True).create_view("sumber")
@@ -205,14 +209,19 @@ def _deduplicate(con: duckdb.DuckDBPyConnection, files: list[str], stage: Path, 
         ) TO {_sql_path(buckets)}
         (FORMAT PARQUET, PARTITION_BY (bucket), COMPRESSION LZ4_RAW, ROW_GROUP_SIZE 8192)
     """)
-    partitions = sorted(buckets.glob("bucket=*"))
-    for index, partition in enumerate(partitions or [None]):
-        if partition is not None:
-            inputs = [str(path) for path in sorted(partition.glob("*.parquet"))]
+    partitions = []
+    for partition in sorted(buckets.glob("bucket=*"), key=_bucket_id):
+        inputs = [str(path) for path in sorted(partition.glob("*.parquet"))]
+        if inputs:
+            partitions.append((_bucket_id(partition), inputs))
+    if not partitions:
+        partitions = [(0, [])]
+    for bucket_id, inputs in partitions:
+        if inputs:
             con.read_parquet(inputs, hive_partitioning=False).create_view("partisi", replace=True)
         else:
-            con.sql("SELECT date, link, title, text FROM sumber LIMIT 0").create_view("partisi")
-        destination = output / f"articles-{index:02d}.parquet"
+            con.sql("SELECT date, link, title, text FROM sumber LIMIT 0").create_view("partisi", replace=True)
+        destination = output / f"articles-{bucket_id:02d}.parquet"
         con.execute(f"""
             COPY (
                 SELECT date, link, title, text,

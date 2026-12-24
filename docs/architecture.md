@@ -56,7 +56,7 @@ Dashboard ini diharapkan dapat mempermudah proses analisis dataset berita beruku
 | **Jumlah Baris Awal** | 1.149.789 baris |
 | **Jumlah Kolom** | 4 kolom |
 | **Jumlah Baris Setelah Deduplikasi** | 1.041.398 baris |
-| **Dimensi Waktu / Temporal** | 2019–2023 berdasarkan nama file Parquet bertanggal. Rentang aktual akan dikonfirmasi melalui konversi kolom tanggal. |
+| **Dimensi Waktu / Temporal** | 2019–2023 (terkonfirmasi Phase 2: 10 Mei 2019 – 1 Oktober 2023; tidak ada artikel bertanggal valid pada 2020–2021) |
 | **Fitur / Kolom Kunci** | date, link, title, text |
 
 ### 2.1 Deskripsi Kolom Dataset
@@ -306,4 +306,10 @@ Seluruh anggota berkomitmen untuk memahami sistem yang dikembangkan serta bertan
 
 ---
 
-**Catatan:** Dokumen ini merupakan proposal rancangan produk data pada Phase 1. Implementasi data pipeline, dashboard interaktif, optimasi performa, Docker, dan deployment HuggingFace Spaces akan dilakukan pada fase berikutnya.
+**Catatan:** Dokumen ini merupakan proposal rancangan produk data pada Phase 1. Implementasi data pipeline dan query engine telah diselesaikan pada Phase 2; dashboard interaktif penuh, visualisasi Plotly, Docker, dan deployment HuggingFace Spaces akan dilakukan pada Phase 3.
+
+### Status Realisasi Phase 2 (Data Pipeline & Query Engine)
+
+- **Snapshot & Validasi (`src.pipeline`):** `data/processed/<revisi>/` menyimpan file Parquet hasil deduplikasi (`articles-00.parquet`–`articles-15.parquet` pada snapshot penuh, penomoran sesuai ID bucket `hash(link) % 16`, kompresi ZSTD, `ROW_GROUP_SIZE 8192`, `ORDER BY tanggal NULLS LAST`) beserta `validation.json` yang diterbitkan secara atomik. Pipeline memproses **1.149.789 baris mentah** dari 441 file menjadi **1.041.398 baris unik** (**1.029.485 URL unik**) tanpa Pandas.
+- **Konfirmasi Rentang Temporal:** Tanggal valid berada pada rentang **10 Mei 2019** hingga **1 Oktober 2023** dengan rincian **4 artikel (2019)**, **133.808 artikel (2022)**, dan **806.183 artikel (2023)** (total **939.995**). Tidak ada artikel bertanggal valid pada **2020 dan 2021** (gap berasal dari data sumber). Sebanyak **101.403 baris unik** bertanggal tidak valid (`NaT`) tetap disimpan untuk analisis non-temporal dan dikecualikan otomatis saat `temporal=True`.
+- **Query Engine, Transformasi & Cache (`src.queries`, `src.utils`, `src.cache`):** DuckDB menyediakan view `artikel` dengan SQL berparameter, Polars `LazyFrame` menangani fitur artikel/normalisasi/tokenisasi Unicode (negasi `tidak`, `bukan`, `belum`, `tanpa` dipertahankan), serta Streamlit `@st.cache_data(ttl=3600, max_entries=32)` menyimpan hasil agregasi kecil per revisi snapshot dan filter. Rincian lengkap metrik validasi tercatat di [`data/README.md`](../data/README.md).

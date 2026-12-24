@@ -27,7 +27,7 @@ python -m src.pipeline --validate
 
 Perintah pertama untuk pipeline membuat satu folder `data/processed/<revisi>/` berisi Parquet terdeduplikasi dan `validation.json`. Revisi dihitung dari nama relatif, ukuran, dan waktu modifikasi file sumber serta versi format pipeline. Pemrosesan ulang memakai hasil yang tersedia jika revisinya sama. Jika file mentah berubah, jalankan pipeline kembali untuk menerbitkan revisi baru. File lama tetap tersedia untuk proses yang masih membacanya.
 
-Di `validation.json`, `file_count` menghitung 441 file sumber yang ditemukan secara rekursif. `parquet_files` mencantumkan seluruh 16 file Parquet hasil deduplikasi. Pipeline menggabungkan baris dari file sumber ke partisi berdasarkan hash URL sebelum menulis hasilnya.
+Di `validation.json`, `file_count` menghitung 441 file sumber yang ditemukan secara rekursif. `parquet_files` mencantumkan seluruh file Parquet hasil deduplikasi (`articles-00.parquet`–`articles-15.parquet` pada snapshot penuh; penomoran mengikuti ID bucket hash `00`–`15`, sehingga bila ada bucket kosong pada dataset kecil, hanya bucket terisi yang ditulis dan tercatat). Pipeline menggabungkan baris dari file sumber ke partisi berdasarkan hash URL sebelum menulis hasilnya.
 
 DuckDB memeriksa skema setiap file dan menggunakan `GROUP BY date, link, title, text` untuk menggabungkan baris identik. Parquet hasil preprocessing menyimpan empat kolom asli, `tanggal` bertipe `DATE`, `panjang_judul`, `panjang_isi`, dan `salinan` yang mencatat jumlah kemunculan baris asli. Tanggal sumber diparsing dengan `TRY_CAST` setelah pemeriksaan format ISO. Tanggal yang gagal diparsing menghasilkan `NULL` pada `tanggal`. Artikel tersebut tersedia untuk analisis non-temporal.
 
@@ -56,4 +56,4 @@ Jika folder lama tetap tidak dapat diakses, jalankan preprocessing dan validasi 
 
 Deduplikasi menghapus **108.391 salinan identik**, termasuk 18 salinan dari baris bertanggal `NaT`. Nilai kosong berarti `NULL` atau string yang kosong setelah `trim`. Jumlah URL dihitung dari nilai `link` asli yang terisi. Grup URL berulang adalah satu URL yang muncul pada lebih dari satu baris di tahap bersangkutan. Setelah deduplikasi, 239 URL masih terkait dengan lebih dari satu baris yang berbeda pada setidaknya satu kolom.
 
-Tanggal valid terawal adalah **10 Mei 2019** dan tanggal valid terakhir **1 Oktober 2023**. Agregasi tahunan menemukan artikel bertanggal valid pada 2019, 2022, dan 2023.
+Tanggal valid terawal adalah **10 Mei 2019** dan tanggal valid terakhir **1 Oktober 2023**. Agregasi tahunan setelah deduplikasi menemukan **4 artikel** pada 2019, **133.808 artikel** pada 2022, dan **806.183 artikel** pada 2023 (total **939.995**). Tidak terdapat artikel bertanggal valid pada **2020 dan 2021**—gap tahun tersebut berasal dari dataset sumber, bukan akibat penyaringan pipeline. Sisa **101.403** baris unik memiliki tanggal tidak valid (`NaT`) dan tetap disimpan di snapshot untuk analisis non-temporal.

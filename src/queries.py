@@ -192,7 +192,10 @@ def query_pencarian_artikel(
     filters: FilterArtikel = FilterArtikel(),
     include_text: bool = False,
 ) -> pl.DataFrame:
-    """Cari substring literal tanpa membedakan huruf besar dan kecil."""
+    """Cari substring literal tanpa membedakan huruf besar dan kecil.
+
+    Mendelegasikan eksekusi ke `query_top_n` (batas 1..1000 baris, urutan default `terbaru`).
+    """
     return query_top_n(
         con, n, filters=replace(filters, keyword=keyword, search_in=search_in),
         include_text=include_text,
@@ -247,18 +250,19 @@ def query_perbandingan_periode(
     a_start, a_end, b_start, b_end = map(_date_value, (awal_a, akhir_a, awal_b, akhir_b))
     if None in (a_start, a_end, b_start, b_end) or a_start > a_end or b_start > b_end:
         raise ValueError("Kedua periode membutuhkan tanggal awal dan akhir yang berurutan.")
+    min_date, max_date = min(a_start, b_start), max(a_end, b_end)
     where, params = _where(filters, temporal=True)
     return _execute_to_polars(con, f"""
         WITH counts AS (
             SELECT COUNT(*) FILTER (WHERE tanggal BETWEEN ? AND ?) AS jumlah_a,
                    COUNT(*) FILTER (WHERE tanggal BETWEEN ? AND ?) AS jumlah_b
             FROM artikel
-            WHERE {where} AND (tanggal BETWEEN ? AND ? OR tanggal BETWEEN ? AND ?)
+            WHERE {where} AND tanggal BETWEEN ? AND ?
         )
         SELECT jumlah_a, jumlah_b, jumlah_b - jumlah_a AS selisih,
                ROUND((jumlah_b - jumlah_a) * 100.0 / NULLIF(jumlah_a, 0), 2) AS perubahan_persen
         FROM counts
-    """, [a_start, a_end, b_start, b_end, *params, a_start, a_end, b_start, b_end])
+    """, [a_start, a_end, b_start, b_end, *params, min_date, max_date])
 
 
 def query_filter_tanggal(
@@ -269,7 +273,10 @@ def query_filter_tanggal(
     n: int = 100,
     filters: FilterArtikel = FilterArtikel(),
 ) -> pl.DataFrame:
-    """Tampilkan artikel pada rentang tanggal inklusif, dengan batas opsional."""
+    """Tampilkan artikel pada rentang tanggal inklusif tanpa tanggal tidak valid.
+
+    Mendelegasikan eksekusi ke `query_top_n` (batas 1..1000 baris, urutan default `terbaru`).
+    """
     return query_top_n(con, n, filters=replace(
         filters,
         start_date=start_date if start_date is not None else filters.start_date,
