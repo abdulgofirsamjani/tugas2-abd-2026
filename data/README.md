@@ -57,3 +57,13 @@ Jika folder lama tetap tidak dapat diakses, jalankan preprocessing dan validasi 
 Deduplikasi menghapus **108.391 salinan identik**, termasuk 18 salinan dari baris bertanggal `NaT`. Nilai kosong berarti `NULL` atau string yang kosong setelah `trim`. Jumlah URL dihitung dari nilai `link` asli yang terisi. Grup URL berulang adalah satu URL yang muncul pada lebih dari satu baris di tahap bersangkutan. Setelah deduplikasi, 239 URL masih terkait dengan lebih dari satu baris yang berbeda pada setidaknya satu kolom.
 
 Tanggal valid terawal adalah **10 Mei 2019** dan tanggal valid terakhir **1 Oktober 2023**. Agregasi tahunan setelah deduplikasi menemukan **4 artikel** pada 2019, **133.808 artikel** pada 2022, dan **806.183 artikel** pada 2023 (total **939.995**). Tidak terdapat artikel bertanggal valid pada **2020 dan 2021**—gap tahun tersebut berasal dari dataset sumber, bukan akibat penyaringan pipeline. Sisa **101.403** baris unik memiliki tanggal tidak valid (`NaT`) dan tetap disimpan di snapshot untuk analisis non-temporal.
+
+## Aplikasi dashboard Phase 3
+
+`app.py` membaca file Parquet secara rekursif hanya dari `data/raw/` dan menggabungkan part melalui DuckDB `union_by_name`. File harus memiliki kolom `date`, `link`, `title`, dan `text`. Kolom `date` dikonversi dengan `TRY_CAST` ke `DATE`; nilai yang tidak valid tetap tersedia sebagai baris tanpa tanggal untuk analisis non-temporal.
+
+DuckDB menghitung metrik dan agregasi dashboard. Polars menghitung frekuensi kata dari sampel deterministik maksimal 10.000 artikel terfilter; Streamlit menyimpan ringkasan dataset selama 10 menit dan hasil analisis terfilter selama 5 menit.
+
+Pemrosesan Phase 2 memakai `data/raw/` sebagai sumber dan menerbitkan snapshot di `data/processed/<revisi>/`. Dashboard Phase 3 tidak menjalankan preprocessing, tidak membaca `data/processed/`, dan menampilkan baris raw apa adanya tanpa deduplikasi. Letakkan hanya part dataset IndoNews yang hendak dianalisis di `data/raw/` beserta subfoldernya.
+
+Dataset besar tidak disimpan di Git. Untuk Hugging Face Spaces, siapkan file melalui mekanisme penyimpanan yang dipilih tim dan pastikan dataset tersedia di `data/raw/` saat container berjalan. Aplikasi membaca sumber Parquet tanpa mengubahnya.

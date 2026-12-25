@@ -306,10 +306,40 @@ Seluruh anggota berkomitmen untuk memahami sistem yang dikembangkan serta bertan
 
 ---
 
-**Catatan:** Dokumen ini merupakan proposal rancangan produk data pada Phase 1. Implementasi data pipeline dan query engine telah diselesaikan pada Phase 2; dashboard interaktif penuh, visualisasi Plotly, Docker, dan deployment HuggingFace Spaces akan dilakukan pada Phase 3.
+**Catatan:** Dokumen ini merupakan proposal rancangan produk data pada Phase 1. Implementasi data pipeline dan query engine telah diselesaikan pada Phase 2. Implementasi dashboard, visualisasi Plotly, Docker, dan deployment Hugging Face Spaces dirangkum pada catatan Phase 3 di bawah.
 
 ### Status Realisasi Phase 2 (Data Pipeline & Query Engine)
 
 - **Snapshot & Validasi (`src.pipeline`):** `data/processed/<revisi>/` menyimpan file Parquet hasil deduplikasi (`articles-00.parquet`–`articles-15.parquet` pada snapshot penuh, penomoran sesuai ID bucket `hash(link) % 16`, kompresi ZSTD, `ROW_GROUP_SIZE 8192`, `ORDER BY tanggal NULLS LAST`) beserta `validation.json` yang diterbitkan secara atomik. Pipeline memproses **1.149.789 baris mentah** dari 441 file menjadi **1.041.398 baris unik** (**1.029.485 URL unik**) tanpa Pandas.
 - **Konfirmasi Rentang Temporal:** Tanggal valid berada pada rentang **10 Mei 2019** hingga **1 Oktober 2023** dengan rincian **4 artikel (2019)**, **133.808 artikel (2022)**, dan **806.183 artikel (2023)** (total **939.995**). Tidak ada artikel bertanggal valid pada **2020 dan 2021** (gap berasal dari data sumber). Sebanyak **101.403 baris unik** bertanggal tidak valid (`NaT`) tetap disimpan untuk analisis non-temporal dan dikecualikan otomatis saat `temporal=True`.
 - **Query Engine, Transformasi & Cache (`src.queries`, `src.utils`, `src.cache`):** DuckDB menyediakan view `artikel` dengan SQL berparameter, Polars `LazyFrame` menangani fitur artikel/normalisasi/tokenisasi Unicode (negasi `tidak`, `bukan`, `belum`, `tanpa` dipertahankan), serta Streamlit `@st.cache_data(ttl=3600, max_entries=32)` menyimpan hasil agregasi kecil per revisi snapshot dan filter. Rincian lengkap metrik validasi tercatat di [`data/README.md`](../data/README.md).
+
+---
+
+## 7. Catatan Implementasi Phase 3
+
+Bagian proposal Phase 1 di atas dipertahankan sebagai catatan rancangan. Implementasi dashboard memakai skema yang dapat diverifikasi dari dataset aktual: `date`, `link`, `title`, dan `text`. Dataset tidak memiliki kolom kategori atau wilayah, sehingga aplikasi tidak menampilkan distribusi kategori/wilayah buatan. Analisis sumber menggunakan domain yang diekstrak dari URL pada kolom `link`.
+
+```mermaid
+flowchart LR
+    A[File Parquet di data/raw/] --> B[DuckDB: baca schema dan normalisasi tanggal]
+    B --> C[DuckDB: filter, KPI dan agregasi]
+    C --> D[Polars: frekuensi kata dari sampel terbatas]
+    C --> E[Streamlit cache]
+    D --> E
+    E --> F[Streamlit: overview, tren, eksplorasi, kualitas]
+    F --> G[Plotly interaktif dan tabel]
+    F --> H[Docker / Hugging Face Spaces, port 8501]
+```
+
+### Perilaku implementasi
+
+- `src/phase3_adapter.py` menemukan file Parquet secara rekursif hanya di `data/raw/`, memeriksa kolom wajib `date`, `link`, `title`, dan `text`, lalu membuka part dengan DuckDB `union_by_name`. Kolom tanggal dinormalisasi menggunakan `TRY_CAST`; sumber Parquet tidak ditulis atau dimodifikasi.
+- DuckDB menghitung total, URL unik, kelengkapan, tren, histogram panjang teks, domain URL, dan tabel dengan filter terikat parameter. Polars menghitung kata populer pada sampel deterministik maksimal 10.000 artikel terfilter.
+- Streamlit menyimpan ringkasan dataset selama 10 menit dan hasil analisis terfilter selama 5 menit. Setiap kueri tetap membaca kolom yang dibutuhkan dari Parquet; aplikasi tidak menyalin seluruh dataset mentah ke session state.
+- Tanggal invalid dipertahankan untuk analisis non-temporal; grafik waktu hanya memakai tanggal yang berhasil diparse. Tabel dan ekspor CSV dibatasi pada cuplikan yang diminta pengguna.
+- Dashboard tidak menjalankan preprocessing Phase 2 dan tidak membutuhkan `data/processed/`. Jika file tidak tersedia, UI menampilkan petunjuk penempatan data tanpa membuat statistik sintetis. Skema yang tidak cocok menghasilkan pesan error yang menyebut kolom wajib yang kurang.
+
+### Batas verifikasi Phase 3
+
+Adapter berhasil menemukan 441 file Parquet di `data/raw/` dan memeriksa skema `date`, `link`, `title`, dan `text`. Tes integrasi Phase 3 memakai fixture Parquet kecil untuk memverifikasi discovery rekursif, analitik DuckDB/Polars, dan empat halaman Streamlit. Statistik penuh pada dataset dan deployment Hugging Face Space belum diverifikasi.

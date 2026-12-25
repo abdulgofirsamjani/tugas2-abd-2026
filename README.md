@@ -1,8 +1,8 @@
 ---
-title: Dashboard Analitik Big Data
-emoji: 📊
+title: IndoNews Analytics
+emoji: 📰
 colorFrom: blue
-colorTo: green
+colorTo: teal
 sdk: docker
 app_port: 8501
 pinned: false
@@ -143,3 +143,49 @@ Wajib diisi oleh seluruh kelompok:
 - **Jika Ya, sebutkan alat yang digunakan:** [Sebutkan alat]
 - **Komponen mana yang dibantu AI:** [Misal: saran kueri SQL window function, perbaikan CSS layout]
 - **Komitmen Tim:** Seluruh anggota tim memahami sepenuhnya kode yang diserahkan dan bertanggung jawab penuh atas integritas serta fungsionalitas aplikasi saat evaluasi/presentasi.
+
+---
+
+## Implementasi Phase 3 — IndoNews Analytics
+
+Dashboard Streamlit kini terhubung ke file Parquet berita melalui DuckDB. Polars digunakan untuk menghitung frekuensi kata dan Plotly untuk visualisasi interaktif. Modul Phase 2 `src/queries.py` dan `src/utils.py` tetap dipertahankan; logika khusus dataset berita berada di `src/news_analytics.py`.
+
+### Fitur dashboard
+
+- **Executive overview:** artikel dan URL unik setelah filter, rata-rata panjang isi, periode tersibuk, tren temporal, dan domain sumber teratas.
+- **Tren & insight:** tren harian/mingguan/bulanan/tahunan dengan rata-rata bergerak, distribusi panjang judul/isi, serta kata populer.
+- **Eksplorasi berita:** pencarian di judul atau isi, filter tanggal, tabel artikel dengan tautan, serta ekspor CSV untuk cuplikan tabel.
+- **Informasi dataset:** schema aktual, jumlah file dan baris, rentang tanggal, tanggal invalid, serta kelengkapan judul, isi, dan URL.
+- Filter sidebar dan hasil kueri memakai Streamlit cache. Baris tabel dan sampel analisis kata dibatasi agar tidak memuat seluruh isi dataset ke UI.
+
+Dataset aktual yang dideskripsikan di proposal memiliki kolom `date`, `link`, `title`, dan `text`, tanpa kolom kategori/wilayah. Karena itu dashboard tidak membuat kategori semu; domain sumber diturunkan dari URL. Tanggal yang gagal diparse tetap tersedia untuk analisis non-temporal dan dikeluarkan dari grafik waktu. Analisis kata memakai sampel deterministik maksimal 10.000 artikel terfilter dan menjelaskan batas sampelnya pada UI.
+
+### Dataset dan eksekusi
+
+Tempatkan semua part Parquet Indonesian News AZ di `data/raw/` atau subfoldernya. Dashboard Phase 3 mencari file `*.parquet` secara rekursif hanya di dalam `data/raw/` dan membaca sumber tersebut langsung dengan DuckDB; dashboard tidak memerlukan `data/processed/`. Dataset tidak disimpan di Git; `.gitignore` sudah mengabaikan file Parquet. Skema, sumber, serta proses pipeline Phase 2 dijelaskan di [`data/README.md`](data/README.md).
+
+Perintah lokal dan Docker di atas tetap berlaku. Container memakai port 8501 agar sesuai dengan Hugging Face Spaces. Untuk tes integrasi Phase 3:
+
+```bash
+python -m unittest discover -s tests -p test_news_analytics.py -v
+```
+
+### Hasil verifikasi Phase 3
+
+- **Tes Phase 3:** tes integrasi memakai fixture Parquet kecil untuk discovery rekursif, filter, tren, domain, analisis kata Polars, dan empat halaman Streamlit.
+- **Dataset lokal:** adapter menemukan 441 file Parquet dengan kolom `date`, `link`, `title`, dan `text` di bawah `data/raw/`.
+- **Kompilasi:** modul dashboard dan tes Phase 3 diperiksa menggunakan `py_compile`.
+- **Dependency:** `huggingface_hub` tercantum di `requirements.txt` untuk opsi pengunduhan dataset pada wrapper Phase 2.
+- **Batas verifikasi:** statistik penuh pada dataset lokal dan deployment Hugging Face Space belum diuji. Tes Phase 3 tidak menggantikan tes backend Phase 2.
+
+### Struktur Phase 3
+
+```text
+app.py                  # UI Streamlit dan navigasi
+src/news_analytics.py   # query berita DuckDB dan analisis kata Polars
+src/queries.py          # query generik Phase 2, dipertahankan
+src/utils.py            # utilitas Phase 2, dipertahankan
+tests/                  # tes integrasi backend dengan Parquet sementara
+```
+
+Rancangan dan catatan as-built Phase 3 tersedia di [`docs/architecture.md`](docs/architecture.md). Tautan live Space dan video demo masih perlu diisi tim setelah deployment/perekaman sesuai ketentuan tugas.
