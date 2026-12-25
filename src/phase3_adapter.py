@@ -60,6 +60,11 @@ def _sql_literal(value: str | Path) -> str:
     return "'" + str(value).replace("'", "''") + "'"
 
 
+def _is_dashboard_source(source: str | Path, columns: tuple[str, ...]) -> bool:
+    name_matches = "indonesian_news_dashboard.parquet" in str(source).casefold()
+    return name_matches or set(DASHBOARD_COLUMNS).issubset(columns)
+
+
 def _connect(*, remote: bool = False) -> duckdb.DuckDBPyConnection:
     config = None
     if remote:
@@ -109,12 +114,14 @@ def resolve_raw_dataset(raw_dir: Path = RAW_DIR) -> RawDataset:
     except duckdb.Error as exc:
         raise ValueError(f"Raw Dataset tidak dapat dibaca sebagai Parquet: {exc}") from exc
 
-    dashboard = set(DASHBOARD_COLUMNS).issubset(columns)
+    dashboard = _is_dashboard_source(
+        parquet_files[0] if len(parquet_files) == 1 else directory, columns
+    )
     required = DASHBOARD_COLUMNS if dashboard else REQUIRED_COLUMNS
     missing = [column for column in required if column not in columns]
     if missing:
         raise ValueError(
-            "Raw Dataset harus memiliki kolom date, link, title, dan text; "
+            "Sumber Parquet tidak cocok dengan skema raw/full atau dashboard; "
             f"kolom yang hilang: {', '.join(missing)}."
         )
 
@@ -124,12 +131,31 @@ def resolve_raw_dataset(raw_dir: Path = RAW_DIR) -> RawDataset:
         fingerprint.update(path.relative_to(directory).as_posix().encode("utf-8"))
         fingerprint.update(f"\0{stat.st_size}\0{stat.st_mtime_ns}\n".encode("ascii"))
 
+    validation_file = None
+    if dashboard:
+        validation_file = (
+            VALIDATION_DASHBOARD_FILE
+            if VALIDATION_DASHBOARD_FILE.is_file()
+            else directory / "validation_dashboard.json"
+        )
+        if not validation_file.is_file():
+            raise FileNotFoundError(
+                f"Snapshot dashboard memerlukan validation_dashboard.json di {directory}."
+            )
+
     return RawDataset(
         directory=directory,
         parquet_files=parquet_files,
         revision=f"raw-{fingerprint.hexdigest()[:16]}",
         columns=columns,
         source=str(directory),
+        dashboard=dashboard,
+        text_source=(
+            str(PROCESSED_TEXT_FILE.resolve())
+            if dashboard and PROCESSED_TEXT_FILE.is_file()
+            else None
+        ),
+        validation_file=validation_file,
     )
 
 
@@ -174,21 +200,16 @@ def _resolve_remote_dataset(source: str) -> RawDataset:
     except duckdb.Error as exc:
         raise ValueError(f"Sumber Parquet DuckDB tidak dapat dibaca ({source}): {exc}") from exc
 
-    dashboard = set(DASHBOARD_COLUMNS).issubset(columns)
+    dashboard = _is_dashboard_source(source, columns)
     required = DASHBOARD_COLUMNS if dashboard else REQUIRED_COLUMNS
     missing = [column for column in required if column not in columns]
     if missing:
         raise ValueError(
-            "Sumber Parquet harus memiliki kolom date, link, title, dan text; "
+            "Sumber Parquet tidak cocok dengan skema raw/full atau dashboard; "
             f"kolom yang hilang: {', '.join(missing)}."
         )
 
     fingerprint = hashlib.sha256(source.encode("utf-8")).hexdigest()[:16]
-    if not dashboard:
-        raise ValueError(
-            f"Sumber deployment {DATA_SOURCE_ENV} harus menunjuk dashboard Parquet "
-            "ringan dengan kolom date, link, title, title_chars, body_chars, domain."
-        )
     validation_file = VALIDATION_DASHBOARD_FILE if VALIDATION_DASHBOARD_FILE.is_file() else None
     if dashboard and validation_file is None:
         raise FileNotFoundError(
@@ -201,12 +222,8 @@ def _resolve_remote_dataset(source: str) -> RawDataset:
         columns=columns,
         source=source,
         dashboard=dashboard,
-        text_source=(
-            source if "text" in columns
-            else str(PROCESSED_TEXT_FILE.resolve()) if PROCESSED_TEXT_FILE.is_file()
-            else None
-        ),
-        validation_file=validation_file,
+        text_source=(source if "text" in columns else None),
+        validation_file=validation_file if dashboard else None,
     )
 
 
