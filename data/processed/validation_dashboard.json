@@ -1,0 +1,831 @@
+{
+  "total_rows": 1041398,
+  "unique_urls": 1029485,
+  "date_range": {
+    "start": "2019-05-10",
+    "end": "2023-10-01"
+  },
+  "file_size_bytes": 69476947,
+  "invalid_dates": 101403,
+  "missing_titles": 0,
+  "missing_bodies": 0,
+  "missing_links": 0,
+  "avg_title_chars": 69.7,
+  "avg_body_chars": 2343.8,
+  "file_count": 1,
+  "columns": [
+    "date",
+    "link",
+    "title",
+    "title_chars",
+    "body_chars",
+    "domain"
+  ],
+  "keyword_sample_rows": 10000,
+  "keywords": {
+    "title": [
+      {
+        "keyword": "okezone",
+        "frequency": 848
+      },
+      {
+        "keyword": "indonesia",
+        "frequency": 630
+      },
+      {
+        "keyword": "tak",
+        "frequency": 379
+      },
+      {
+        "keyword": "hari",
+        "frequency": 367
+      },
+      {
+        "keyword": "jokowi",
+        "frequency": 322
+      },
+      {
+        "keyword": "hingga",
+        "frequency": 302
+      },
+      {
+        "keyword": "soal",
+        "frequency": 302
+      },
+      {
+        "keyword": "tahun",
+        "frequency": 285
+      },
+      {
+        "keyword": "harga",
+        "frequency": 280
+      },
+      {
+        "keyword": "baru",
+        "frequency": 270
+      },
+      {
+        "keyword": "dunia",
+        "frequency": 245
+      },
+      {
+        "keyword": "rp",
+        "frequency": 235
+      },
+      {
+        "keyword": "kasus",
+        "frequency": 228
+      },
+      {
+        "keyword": "polisi",
+        "frequency": 224
+      },
+      {
+        "keyword": "ri",
+        "frequency": 214
+      },
+      {
+        "keyword": "orang",
+        "frequency": 212
+      },
+      {
+        "keyword": "cara",
+        "frequency": 208
+      },
+      {
+        "keyword": "saham",
+        "frequency": 204
+      },
+      {
+        "keyword": "ganjar",
+        "frequency": 201
+      },
+      {
+        "keyword": "bakal",
+        "frequency": 196
+      },
+      {
+        "keyword": "anak",
+        "frequency": 193
+      },
+      {
+        "keyword": "jakarta",
+        "frequency": 192
+      },
+      {
+        "keyword": "as",
+        "frequency": 183
+      },
+      {
+        "keyword": "warga",
+        "frequency": 179
+      },
+      {
+        "keyword": "vs",
+        "frequency": 178
+      },
+      {
+        "keyword": "sebut",
+        "frequency": 176
+      },
+      {
+        "keyword": "usai",
+        "frequency": 173
+      },
+      {
+        "keyword": "naik",
+        "frequency": 170
+      },
+      {
+        "keyword": "minta",
+        "frequency": 168
+      },
+      {
+        "keyword": "rumah",
+        "frequency": 168
+      },
+      {
+        "keyword": "timnas",
+        "frequency": 168
+      },
+      {
+        "keyword": "nasional",
+        "frequency": 166
+      },
+      {
+        "keyword": "siap",
+        "frequency": 161
+      },
+      {
+        "keyword": "juta",
+        "frequency": 150
+      },
+      {
+        "keyword": "prabowo",
+        "frequency": 149
+      },
+      {
+        "keyword": "bikin",
+        "frequency": 145
+      },
+      {
+        "keyword": "begini",
+        "frequency": 143
+      },
+      {
+        "keyword": "korban",
+        "frequency": 141
+      },
+      {
+        "keyword": "tewas",
+        "frequency": 141
+      },
+      {
+        "keyword": "piala",
+        "frequency": 138
+      },
+      {
+        "keyword": "ihsg",
+        "frequency": 136
+      },
+      {
+        "keyword": "china",
+        "frequency": 135
+      },
+      {
+        "keyword": "economy",
+        "frequency": 135
+      },
+      {
+        "keyword": "jadwal",
+        "frequency": 135
+      },
+      {
+        "keyword": "masih",
+        "frequency": 135
+      },
+      {
+        "keyword": "hasil",
+        "frequency": 134
+      },
+      {
+        "keyword": "miliar",
+        "frequency": 134
+      },
+      {
+        "keyword": "cek",
+        "frequency": 133
+      },
+      {
+        "keyword": "gelar",
+        "frequency": 132
+      },
+      {
+        "keyword": "triliun",
+        "frequency": 131
+      },
+      {
+        "keyword": "lebih",
+        "frequency": 130
+      },
+      {
+        "keyword": "tidak",
+        "frequency": 130
+      },
+      {
+        "keyword": "sudah",
+        "frequency": 129
+      },
+      {
+        "keyword": "bola",
+        "frequency": 128
+      },
+      {
+        "keyword": "bank",
+        "frequency": 127
+      },
+      {
+        "keyword": "kpk",
+        "frequency": 127
+      },
+      {
+        "keyword": "daftar",
+        "frequency": 126
+      },
+      {
+        "keyword": "buka",
+        "frequency": 125
+      },
+      {
+        "keyword": "mobil",
+        "frequency": 125
+      },
+      {
+        "keyword": "news",
+        "frequency": 125
+      },
+      {
+        "keyword": "rusia",
+        "frequency": 121
+      },
+      {
+        "keyword": "anies",
+        "frequency": 120
+      },
+      {
+        "keyword": "listrik",
+        "frequency": 120
+      },
+      {
+        "keyword": "kota",
+        "frequency": 119
+      },
+      {
+        "keyword": "ungkap",
+        "frequency": 117
+      },
+      {
+        "keyword": "pemerintah",
+        "frequency": 113
+      },
+      {
+        "keyword": "ekonomi",
+        "frequency": 111
+      },
+      {
+        "keyword": "liga",
+        "frequency": 111
+      },
+      {
+        "keyword": "bali",
+        "frequency": 109
+      },
+      {
+        "keyword": "negara",
+        "frequency": 109
+      },
+      {
+        "keyword": "punya",
+        "frequency": 109
+      },
+      {
+        "keyword": "jelang",
+        "frequency": 105
+      },
+      {
+        "keyword": "kerja",
+        "frequency": 105
+      },
+      {
+        "keyword": "video",
+        "frequency": 103
+      },
+      {
+        "keyword": "jangan",
+        "frequency": 101
+      },
+      {
+        "keyword": "masuk",
+        "frequency": 101
+      },
+      {
+        "keyword": "pasar",
+        "frequency": 100
+      },
+      {
+        "keyword": "presiden",
+        "frequency": 100
+      },
+      {
+        "keyword": "mulai",
+        "frequency": 99
+      },
+      {
+        "keyword": "air",
+        "frequency": 98
+      },
+      {
+        "keyword": "belum",
+        "frequency": 98
+      },
+      {
+        "keyword": "the",
+        "frequency": 96
+      },
+      {
+        "keyword": "beri",
+        "frequency": 94
+      },
+      {
+        "keyword": "emas",
+        "frequency": 94
+      },
+      {
+        "keyword": "persen",
+        "frequency": 94
+      },
+      {
+        "keyword": "besar",
+        "frequency": 91
+      },
+      {
+        "keyword": "jalan",
+        "frequency": 91
+      },
+      {
+        "keyword": "turun",
+        "frequency": 90
+      },
+      {
+        "keyword": "pakai",
+        "frequency": 89
+      },
+      {
+        "keyword": "simak",
+        "frequency": 87
+      },
+      {
+        "keyword": "banyak",
+        "frequency": 86
+      },
+      {
+        "keyword": "erick",
+        "frequency": 86
+      },
+      {
+        "keyword": "gempa",
+        "frequency": 85
+      },
+      {
+        "keyword": "pemain",
+        "frequency": 85
+      },
+      {
+        "keyword": "ukraina",
+        "frequency": 85
+      },
+      {
+        "keyword": "dukung",
+        "frequency": 81
+      },
+      {
+        "keyword": "fakta",
+        "frequency": 81
+      },
+      {
+        "keyword": "kesehatan",
+        "frequency": 80
+      },
+      {
+        "keyword": "motor",
+        "frequency": 80
+      },
+      {
+        "keyword": "pria",
+        "frequency": 80
+      }
+    ],
+    "text": [
+      {
+        "keyword": "indonesia",
+        "frequency": 15564
+      },
+      {
+        "keyword": "tidak",
+        "frequency": 13862
+      },
+      {
+        "keyword": "tersebut",
+        "frequency": 12571
+      },
+      {
+        "keyword": "tahun",
+        "frequency": 11501
+      },
+      {
+        "keyword": "menjadi",
+        "frequency": 10603
+      },
+      {
+        "keyword": "jakarta",
+        "frequency": 10495
+      },
+      {
+        "keyword": "lebih",
+        "frequency": 8703
+      },
+      {
+        "keyword": "sudah",
+        "frequency": 7894
+      },
+      {
+        "keyword": "baca",
+        "frequency": 7733
+      },
+      {
+        "keyword": "kata",
+        "frequency": 7731
+      },
+      {
+        "keyword": "hari",
+        "frequency": 6919
+      },
+      {
+        "keyword": "com",
+        "frequency": 6684
+      },
+      {
+        "keyword": "rp",
+        "frequency": 6602
+      },
+      {
+        "keyword": "kami",
+        "frequency": 6312
+      },
+      {
+        "keyword": "satu",
+        "frequency": 6278
+      },
+      {
+        "keyword": "hingga",
+        "frequency": 6116
+      },
+      {
+        "keyword": "orang",
+        "frequency": 5967
+      },
+      {
+        "keyword": "mengatakan",
+        "frequency": 5902
+      },
+      {
+        "keyword": "masih",
+        "frequency": 5556
+      },
+      {
+        "keyword": "lain",
+        "frequency": 5520
+      },
+      {
+        "keyword": "hal",
+        "frequency": 5387
+      },
+      {
+        "keyword": "negara",
+        "frequency": 5251
+      },
+      {
+        "keyword": "baru",
+        "frequency": 5047
+      },
+      {
+        "keyword": "harga",
+        "frequency": 4988
+      },
+      {
+        "keyword": "melakukan",
+        "frequency": 4895
+      },
+      {
+        "keyword": "atas",
+        "frequency": 4745
+      },
+      {
+        "keyword": "persen",
+        "frequency": 4726
+      },
+      {
+        "keyword": "harus",
+        "frequency": 4451
+      },
+      {
+        "keyword": "masyarakat",
+        "frequency": 4422
+      },
+      {
+        "keyword": "memiliki",
+        "frequency": 4407
+      },
+      {
+        "keyword": "hanya",
+        "frequency": 4403
+      },
+      {
+        "keyword": "merupakan",
+        "frequency": 4223
+      },
+      {
+        "keyword": "namun",
+        "frequency": 4160
+      },
+      {
+        "keyword": "banyak",
+        "frequency": 4158
+      },
+      {
+        "keyword": "beberapa",
+        "frequency": 4119
+      },
+      {
+        "keyword": "tak",
+        "frequency": 4085
+      },
+      {
+        "keyword": "pt",
+        "frequency": 4062
+      },
+      {
+        "keyword": "salah",
+        "frequency": 4007
+      },
+      {
+        "keyword": "dua",
+        "frequency": 3974
+      },
+      {
+        "keyword": "baik",
+        "frequency": 3942
+      },
+      {
+        "keyword": "presiden",
+        "frequency": 3925
+      },
+      {
+        "keyword": "pemerintah",
+        "frequency": 3897
+      },
+      {
+        "keyword": "dunia",
+        "frequency": 3866
+      },
+      {
+        "keyword": "dilakukan",
+        "frequency": 3862
+      },
+      {
+        "keyword": "kota",
+        "frequency": 3797
+      },
+      {
+        "keyword": "sebesar",
+        "frequency": 3746
+      },
+      {
+        "keyword": "anak",
+        "frequency": 3733
+      },
+      {
+        "keyword": "besar",
+        "frequency": 3698
+      },
+      {
+        "keyword": "melalui",
+        "frequency": 3660
+      },
+      {
+        "keyword": "juta",
+        "frequency": 3624
+      },
+      {
+        "keyword": "sementara",
+        "frequency": 3574
+      },
+      {
+        "keyword": "sebelumnya",
+        "frequency": 3571
+      },
+      {
+        "keyword": "kemudian",
+        "frequency": 3533
+      },
+      {
+        "keyword": "saham",
+        "frequency": 3518
+      },
+      {
+        "keyword": "rumah",
+        "frequency": 3451
+      },
+      {
+        "keyword": "wib",
+        "frequency": 3382
+      },
+      {
+        "keyword": "selain",
+        "frequency": 3312
+      },
+      {
+        "keyword": "partai",
+        "frequency": 3296
+      },
+      {
+        "keyword": "berita",
+        "frequency": 3272
+      },
+      {
+        "keyword": "bulan",
+        "frequency": 3194
+      },
+      {
+        "keyword": "belum",
+        "frequency": 3187
+      },
+      {
+        "keyword": "korban",
+        "frequency": 3161
+      },
+      {
+        "keyword": "memberikan",
+        "frequency": 3150
+      },
+      {
+        "keyword": "perusahaan",
+        "frequency": 3147
+      },
+      {
+        "keyword": "selama",
+        "frequency": 3081
+      },
+      {
+        "keyword": "google",
+        "frequency": 3080
+      },
+      {
+        "keyword": "bersama",
+        "frequency": 3073
+      },
+      {
+        "keyword": "terjadi",
+        "frequency": 3065
+      },
+      {
+        "keyword": "terkait",
+        "frequency": 3062
+      },
+      {
+        "keyword": "to",
+        "frequency": 3058
+      },
+      {
+        "keyword": "pasar",
+        "frequency": 3045
+      },
+      {
+        "keyword": "bank",
+        "frequency": 3038
+      },
+      {
+        "keyword": "per",
+        "frequency": 3030
+      },
+      {
+        "keyword": "terus",
+        "frequency": 3017
+      },
+      {
+        "keyword": "miliar",
+        "frequency": 2996
+      },
+      {
+        "keyword": "bisnis",
+        "frequency": 2957
+      },
+      {
+        "keyword": "membuat",
+        "frequency": 2953
+      },
+      {
+        "keyword": "ekonomi",
+        "frequency": 2930
+      },
+      {
+        "keyword": "news",
+        "frequency": 2904
+      },
+      {
+        "keyword": "sehingga",
+        "frequency": 2886
+      },
+      {
+        "keyword": "lainnya",
+        "frequency": 2885
+      },
+      {
+        "keyword": "waktu",
+        "frequency": 2864
+      },
+      {
+        "keyword": "kasus",
+        "frequency": 2849
+      },
+      {
+        "keyword": "ketua",
+        "frequency": 2831
+      },
+      {
+        "keyword": "artikel",
+        "frequency": 2825
+      },
+      {
+        "keyword": "jalan",
+        "frequency": 2825
+      },
+      {
+        "keyword": "pertama",
+        "frequency": 2820
+      },
+      {
+        "keyword": "tim",
+        "frequency": 2820
+      },
+      {
+        "keyword": "tinggi",
+        "frequency": 2779
+      },
+      {
+        "keyword": "kerja",
+        "frequency": 2756
+      },
+      {
+        "keyword": "the",
+        "frequency": 2742
+      },
+      {
+        "keyword": "as",
+        "frequency": 2731
+      },
+      {
+        "keyword": "hasil",
+        "frequency": 2719
+      },
+      {
+        "keyword": "tengah",
+        "frequency": 2679
+      },
+      {
+        "keyword": "mulai",
+        "frequency": 2673
+      },
+      {
+        "keyword": "ujar",
+        "frequency": 2670
+      },
+      {
+        "keyword": "kedua",
+        "frequency": 2651
+      },
+      {
+        "keyword": "sekitar",
+        "frequency": 2639
+      },
+      {
+        "keyword": "triliun",
+        "frequency": 2576
+      },
+      {
+        "keyword": "umum",
+        "frequency": 2562
+      }
+    ]
+  }
+}
