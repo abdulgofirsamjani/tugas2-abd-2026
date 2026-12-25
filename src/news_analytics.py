@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
+import json
 
 import duckdb
 import polars as pl
@@ -88,6 +89,30 @@ def _validate_limit(limit: int, *, maximum: int = MAX_ROW_LIMIT) -> None:
 
 def get_dataset_info(dataset: RawDataset) -> dict:
     """Return counts and quality indicators computed from raw articles."""
+    if dataset.dashboard:
+        if dataset.validation_file is None or not dataset.validation_file.is_file():
+            raise FileNotFoundError("validation_dashboard.json tidak ditemukan.")
+        summary = json.loads(dataset.validation_file.read_text(encoding="utf-8"))
+        start = summary["date_range"].get("start")
+        end = summary["date_range"].get("end")
+        return {
+            "total_articles": int(summary["total_rows"]),
+            "source_rows": int(summary["total_rows"]),
+            "duplicate_rows": None,
+            "unique_links": int(summary["unique_urls"]),
+            "first_date": date.fromisoformat(start) if start else None,
+            "last_date": date.fromisoformat(end) if end else None,
+            "invalid_dates": int(summary.get("invalid_dates", 0)),
+            "missing_titles": int(summary.get("missing_titles", 0)),
+            "missing_bodies": int(summary.get("missing_bodies", 0)),
+            "missing_links": int(summary.get("missing_links", 0)),
+            "avg_title_chars": summary.get("avg_title_chars"),
+            "avg_body_chars": summary.get("avg_body_chars"),
+            "columns": list(dataset.columns),
+            "file_count": int(summary.get("file_count", 1)),
+            "source_bytes": int(summary["file_size_bytes"]),
+            "revision": dataset.revision,
+        }
     with open_raw_dataset(dataset) as con:
         row = _to_polars(
             con,
@@ -128,7 +153,8 @@ def get_filtered_summary(
         start_date=start_date, end_date=end_date, include_undated=include_undated,
         search_text=search_text, search_field=search_field,
     )
-    with open_raw_dataset(dataset) as con:
+    include_text = bool(search_text.strip() and "text" in SEARCH_FIELDS[search_field])
+    with open_raw_dataset(dataset, include_text=include_text) as con:
         return _to_polars(
             con,
             f"""
@@ -156,7 +182,8 @@ def get_trend(
         start_date=start_date, end_date=end_date, include_undated=include_undated,
         search_text=search_text, search_field=search_field, temporal=True,
     )
-    with open_raw_dataset(dataset) as con:
+    include_text = bool(search_text.strip() and "text" in SEARCH_FIELDS[search_field])
+    with open_raw_dataset(dataset, include_text=include_text) as con:
         frame = _to_polars(
             con,
             f"""
@@ -190,17 +217,18 @@ def get_length_distribution(
         SELECT 'Judul' AS metric,
                LEAST(FLOOR(panjang_judul / 25.0) * 25, 200)::INTEGER AS length_bin,
                COUNT(*)::BIGINT AS articles
-        FROM artikel {where} {'AND' if where else 'WHERE'} NULLIF(TRIM(title), '') IS NOT NULL
+        FROM artikel {where} {'AND' if where else 'WHERE'} COALESCE(panjang_judul, 0) > 0
         GROUP BY 1, 2
         UNION ALL
         SELECT 'Isi berita' AS metric,
                LEAST(FLOOR(panjang_isi / 1000.0) * 1000, 20000)::INTEGER AS length_bin,
                COUNT(*)::BIGINT AS articles
-        FROM artikel {where} {'AND' if where else 'WHERE'} NULLIF(TRIM(text), '') IS NOT NULL
+        FROM artikel {where} {'AND' if where else 'WHERE'} COALESCE(panjang_isi, 0) > 0
         GROUP BY 1, 2
         ORDER BY metric, length_bin
         """,
         params + params,
+        include_text=bool(search_text.strip() and "text" in SEARCH_FIELDS[search_field]),
     )
 
 
@@ -216,13 +244,7 @@ def get_source_domains(
     return _query(
         dataset,
         f"""
-        WITH domains AS (
-            SELECT REGEXP_REPLACE(
-                       REGEXP_EXTRACT(LOWER(link), '^https?://([^/:?#]+)', 1),
-                       '^www[.]', ''
-                   ) AS domain
-            FROM artikel {where}
-        )
+        WITH domains AS (SELECT domain FROM artikel {where})
         SELECT domain, COUNT(*)::BIGINT AS articles
         FROM domains
         WHERE domain IS NOT NULL AND domain <> ''
@@ -231,6 +253,7 @@ def get_source_domains(
         LIMIT ?
         """,
         [*params, limit],
+        include_text=bool(search_text.strip() and "text" in SEARCH_FIELDS[search_field]),
     )
 
 
@@ -242,6 +265,18 @@ def get_keyword_counts(
     if source_field not in {"title", "text"}:
         raise ValueError("Kolom kata kunci harus title atau text.")
     _validate_limit(limit, maximum=100)
+    if dataset.dashboard:
+        if dataset.validation_file is None or not dataset.validation_file.is_file():
+            raise FileNotFoundError("validation_dashboard.json tidak ditemukan.")
+        summary = json.loads(dataset.validation_file.read_text(encoding="utf-8"))
+        values = summary.get("keywords", {}).get(source_field)
+        if values is None:
+            raise ValueError(
+                f"Kata {source_field} belum dipra-hitung dalam validation_dashboard.json."
+            )
+        return pl.DataFrame(
+            values[:limit], schema={"keyword": pl.String, "frequency": pl.Int64}
+        )
     where, params = _where_clause(
         start_date=start_date, end_date=end_date, include_undated=include_undated,
         search_text=search_text, search_field=search_field,
@@ -292,9 +327,12 @@ def get_articles(
         LIMIT ? OFFSET ?
         """,
         [*params, limit, offset],
+        include_text=bool(search_text.strip() and "text" in SEARCH_FIELDS[search_field]),
     )
 
 
-def _query(dataset: RawDataset, sql: str, params: list | None = None) -> pl.DataFrame:
-    with open_raw_dataset(dataset) as con:
+def _query(
+    dataset: RawDataset, sql: str, params: list | None = None, *, include_text: bool = False
+) -> pl.DataFrame:
+    with open_raw_dataset(dataset, include_text=include_text) as con:
         return _to_polars(con, sql, params)

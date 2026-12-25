@@ -11,7 +11,11 @@ def render(dataset, filters) -> None:
     with st.spinner("Memeriksa seluruh arsip…"):
         info = data.dataset_info(dataset)
     total = info["total_articles"]
-    st.success("Sumber data aktif · Dataset mentah dibaca langsung dari Parquet.")
+    source_status = (
+        "Snapshot Parquet ringan aktif."
+        if dataset.dashboard else "Dataset mentah dibaca langsung dari Parquet."
+    )
+    st.success(f"Sumber data aktif · {source_status}")
     metrics = st.columns(4, gap="medium")
     values = (
         (total, "baris mentah tanpa deduplikasi"),

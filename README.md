@@ -8,79 +8,43 @@ app_port: 8501
 pinned: false
 ---
 
-> **Catatan:** Blok YAML di atas adalah konfigurasi HuggingFace Spaces (Docker, port 8501). Biarkan tetap berada di baris paling atas README; ubah `title` sesuai nama produk data tim.
+> **Catatan:** Blok YAML di atas adalah konfigurasi Hugging Face Spaces dengan Docker dan port 8501. Biarkan di baris paling atas apabila repository juga digunakan sebagai staging Space.
 
 # Tugas 2: Data Product — Dashboard Analitik Interaktif
 
-Template repositori tim untuk **Tugas 2** mata kuliah **Analisis Big Data** (S1 Teknik Informatika / Sistem Informasi).
-
----
+Dashboard analitik berita digital Indonesia berbasis Streamlit, DuckDB, Polars, Plotly, dan Parquet.
 
 ## Informasi Umum
 
 | Parameter | Keterangan |
 |-----------|------------|
-| **Tipe Tugas** | Kelompok (2–3 Mahasiswa) |
-| **Diumumkan** | Pertemuan 8 (Phase 1); repositori dibagikan Pertemuan 9 |
-| **Platform Pengumpulan** | GitHub (fork dari [`UMM-GURU/tugas2-abd-2026`](https://github.com/UMM-GURU/tugas2-abd-2026)) & HuggingFace Spaces |
-| **Bobot Penilaian** | 35% dari Nilai Akhir Mata Kuliah |
+| **Tipe Tugas** | Kelompok 2–3 mahasiswa |
+| **Mata Kuliah** | Analisis Big Data |
+| **Sumber Data** | Indonesian News AZ |
+| **Platform Kode** | GitHub |
+| **Platform Dataset** | Hugging Face Datasets |
+| **Platform Dashboard** | Streamlit Community Cloud |
+| **Bobot Penilaian** | 35% dari nilai akhir |
 | **Deadline Final** | Minggu 14 |
 
----
+## Tahapan Milestone Pengerjaan
 
-## Tahapan Milestone Pengerjaan (Incremental Milestones)
+| Fase | Deliverable Utama |
+|------|-------------------|
+| **Phase 1: Pitch dan Architecture** | Proposal topik, identitas kelompok, dan arsitektur data |
+| **Phase 2: Data Pipeline dan Query Engine** | Integrasi DuckDB/Polars, pipeline data, caching, dan pengujian backend |
+| **Phase 3: Streamlit UI dan Deployment** | Dashboard interaktif, pengujian widget/chart, dan deployment publik |
+| **Final Release dan Presentasi** | Dashboard production, README, video demo, dan release proyek |
 
-| Fase | Diberikan | Target Check-in | Deliverable Utama |
-|------|:---------:|:---------------:|-------------------|
-| **Phase 1: Pitch dan Architecture** | Pertemuan 8 | Pertemuan 10 | Pembentukan tim, fork repositori dan pengisian `identitas.md`, pengajuan proposal topik dan skema arsitektur data di `docs/architecture.md`. |
-| **Phase 2: Data Pipeline dan Query Engine** | Pertemuan 10 | Pertemuan 11 | Integrasi DuckDB/Polars backend, skrip ekstraksi data dan caching efisien siap dihubungkan ke Streamlit. |
-| **Phase 3: Streamlit UI dan Staging Space** | Pertemuan 11 | Pertemuan 12 | Prototype dashboard live di HuggingFace Spaces (staging), pengujian interaktivitas widget dan chart Plotly. |
-| **Final Release dan Presentasi** | Pertemuan 12 | Minggu 14 | Final deployment production, video demo 3–5 menit, penyelesaian laporan `README.md`. Presentasi tim bergiliran mulai Minggu 12/13, selesai paling lambat Minggu 14. |
+## Tautan Produk Data
 
----
-
-## Persiapan GitHub
-
-### 1. Fork Repositori Tugas (oleh satu anggota)
-
-Salah satu anggota (ketua kelompok) melakukan fork repositori berikut ke akun GitHub-nya:
-
-https://github.com/UMM-GURU/tugas2-abd-2026
-
-1. Login ke GitHub dan buka repositori di atas.
-2. Klik tombol **Fork** di pojok kanan atas.
-3. Hasil fork akan berada di `https://github.com/USERNAME-KETUA/tugas2-abd-2026`.
-
-### 2. Tambahkan Anggota Lain sebagai Collaborator
-
-Pada repositori hasil fork, buka **Settings → Collaborators → Add people**, lalu undang akun GitHub anggota lain. Setiap anggota wajib menerima undangan tersebut agar dapat melakukan push.
-
-### 3. Clone Repositori
-
-Setiap anggota melakukan clone repositori hasil fork milik ketua:
-
-```bash
-git clone https://github.com/USERNAME-KETUA/tugas2-abd-2026.git
-cd tugas2-abd-2026
-```
-
-### 4. Isi `identitas.md`
-
-Isi nama, NIM, dan akun GitHub seluruh anggota pada file [`identitas.md`](identitas.md), lalu commit dan push sebagai commit pertama kelompok:
-
-```bash
-git add identitas.md
-git commit -m "Isi identitas kelompok"
-git push origin main
-```
-
-Kontribusi setiap anggota dinilai dari riwayat commit, jadi pastikan akun GitHub yang dicantumkan sama dengan akun yang digunakan untuk commit.
-
----
+- **Live Dashboard:** https://indonews-analytics.streamlit.app
+- **Dataset Hugging Face:** https://huggingface.co/datasets/bigoooo/indonesian-news-processed
+- **Video Demo:** `[isi setelah video selesai]`
 
 ## Anggota Kelompok dan Peran
 
-Identitas lengkap (nama, NIM, akun GitHub) dicantumkan di [`identitas.md`](identitas.md). Tabel berikut menjelaskan pembagian peran:
+Identitas lengkap anggota dicantumkan di `identitas.md`.
 
 | No | Nama | Peran / Kontribusi Utama |
 |:--:|------|--------------------------|
@@ -88,31 +52,29 @@ Identitas lengkap (nama, NIM, akun GitHub) dicantumkan di [`identitas.md`](ident
 | 2 | [Nama Mahasiswa 2] | Backend Query / DuckDB Engine |
 | 3 | [Nama Mahasiswa 3] | Frontend Streamlit / Visualisasi |
 
----
+## Prasyarat dan Menjalankan Dashboard
 
-## Tautan Produk Data
+### Menjalankan secara lokal
 
-- **Live Dashboard (HuggingFace Spaces):** `https://huggingface.co/spaces/[username_hf]/[nama_app]`
-- **Video Demo (3–5 Menit):** `https://youtu.be/[video_id]` atau Google Drive Link
-
----
-
-## Prasyarat dan Menjalankan Dashboard Secara Lokal
-
-### 1. Menjalankan Langsung dengan Python (Lokal)
 ```bash
 pip install -r requirements.txt
 streamlit run app.py
 ```
-Akses dashboard di browser melalui: `http://localhost:8501`
 
-### 2. Menjalankan di Lingkungan Docker
+Dashboard dapat diakses melalui:
+
+```text
+http://localhost:8501
+```
+
+### Menjalankan dengan Docker
+
 ```bash
 docker build -t bigdata-dashboard .
 docker run -p 8501:8501 bigdata-dashboard
 ```
 
----
+Docker digunakan sebagai bukti reprodusibilitas lokal. Deployment publik utama menggunakan Streamlit Community Cloud.
 
 ## Struktur Folder Repositori
 
@@ -120,72 +82,234 @@ docker run -p 8501:8501 bigdata-dashboard
 .
 ├── .github/
 │   └── workflows/
-│       └── lint_check.yml       # Pemeriksaan otomatis GitHub Actions
+│       └── lint_check.yml
 ├── data/
-│   └── README.md                # Petunjuk pengunduhan dataset besar
+│   ├── README.md
+│   ├── export_hf_dataset.py
+│   └── export_dashboard_snapshot.py
 ├── docs/
-│   └── architecture.md          # Dokumen Pitch & Arsitektur Data Product (Phase 1)
+│   └── architecture.md
 ├── src/
-│   └── queries.py               # Modul kueri DuckDB dan transformasi Polars
-├── app.py                       # Skrip utama aplikasi Streamlit
-├── Dockerfile                   # Konfigurasi container
-├── identitas.md                 # Nama, NIM, dan akun GitHub anggota
-├── requirements.txt             # Daftar pustaka Python
-└── README.md                    # Laporan utama proyek tim
+│   ├── news_analytics.py
+│   ├── phase3_adapter.py
+│   ├── queries.py
+│   └── utils.py
+├── tests/
+│   ├── test_backend.py
+│   └── test_news_analytics.py
+├── app.py
+├── Dockerfile
+├── identitas.md
+├── requirements.txt
+└── README.md
 ```
 
----
+## Pernyataan Penggunaan AI
 
-## Pernyataan Penggunaan AI (AI Disclosure Statement)
+- **Apakah menggunakan AI?** Ya.
+- **Alat yang digunakan:** ChatGPT, Codex, dan Claude.
+- **Komponen yang dibantu AI:** penyusunan query, debugging, desain antarmuka, dokumentasi, pengujian, dan persiapan deployment.
+- **Komitmen tim:** seluruh anggota memahami kode yang diserahkan dan bertanggung jawab atas integritas serta fungsionalitas aplikasi.
 
-Wajib diisi oleh seluruh kelompok:
-- **Apakah menggunakan AI (ChatGPT / Claude / GitHub Copilot / LLM lain)?** [Ya / Tidak]
-- **Jika Ya, sebutkan alat yang digunakan:** [Sebutkan alat]
-- **Komponen mana yang dibantu AI:** [Misal: saran kueri SQL window function, perbaikan CSS layout]
-- **Komitmen Tim:** Seluruh anggota tim memahami sepenuhnya kode yang diserahkan dan bertanggung jawab penuh atas integritas serta fungsionalitas aplikasi saat evaluasi/presentasi.
+# Implementasi Phase 3 — IndoNews Analytics
 
----
+Dashboard IndoNews Analytics membaca data berita dengan DuckDB dan menggunakan
+Polars untuk analisis kata serta Plotly untuk visualisasi interaktif.
 
-## Implementasi Phase 3 — IndoNews Analytics
+Modul Phase 2 seperti `src/queries.py`, `src/cache.py`, `src/pipeline.py`,
+dan `src/utils.py` tetap dipertahankan. Logika khusus dataset berita berada di
+`src/news_analytics.py` dan `src/phase3_adapter.py`.
 
-Dashboard Streamlit kini terhubung ke file Parquet berita melalui DuckDB. Polars digunakan untuk menghitung frekuensi kata dan Plotly untuk visualisasi interaktif. Modul Phase 2 `src/queries.py` dan `src/utils.py` tetap dipertahankan; logika khusus dataset berita berada di `src/news_analytics.py`.
+## Fitur Dashboard
 
-### Fitur dashboard
+- **Beranda:** hero dashboard, pencarian topik, ringkasan data, dan navigasi utama.
+- **Ringkasan:** jumlah artikel, URL unik, rata-rata panjang isi, periode tersibuk, tren temporal, dan domain sumber teratas.
+- **Analisis:** tren artikel, distribusi panjang judul/isi, kata populer, dan sumber berita.
+- **Eksplorasi:** pencarian berita, filter tanggal, tabel artikel, pagination, tautan sumber, dan ekspor CSV.
+- **Kualitas Data:** jumlah baris, jumlah URL unik, jumlah file, rentang tanggal, schema, dan persentase kelengkapan data.
+- **Filter:** kata kunci, pencarian judul/isi, periode tanggal, resolusi tren, analisis kata, dan jumlah artikel per halaman.
 
-- **Executive overview:** artikel dan URL unik setelah filter, rata-rata panjang isi, periode tersibuk, tren temporal, dan domain sumber teratas.
-- **Tren & insight:** tren harian/mingguan/bulanan/tahunan dengan rata-rata bergerak, distribusi panjang judul/isi, serta kata populer.
-- **Eksplorasi berita:** pencarian di judul atau isi, filter tanggal, tabel artikel dengan tautan, serta ekspor CSV untuk cuplikan tabel.
-- **Informasi dataset:** schema aktual, jumlah file dan baris, rentang tanggal, tanggal invalid, serta kelengkapan judul, isi, dan URL.
-- Filter sidebar dan hasil kueri memakai Streamlit cache. Baris tabel dan sampel analisis kata dibatasi agar tidak memuat seluruh isi dataset ke UI.
+Dataset aktual memiliki kolom:
 
-Dataset aktual yang dideskripsikan di proposal memiliki kolom `date`, `link`, `title`, dan `text`, tanpa kolom kategori/wilayah. Karena itu dashboard tidak membuat kategori semu; domain sumber diturunkan dari URL. Tanggal yang gagal diparse tetap tersedia untuk analisis non-temporal dan dikeluarkan dari grafik waktu. Analisis kata memakai sampel deterministik maksimal 10.000 artikel terfilter dan menjelaskan batas sampelnya pada UI.
+```text
+date, link, title, text
+```
 
-### Dataset dan eksekusi
+Dataset tidak memiliki kolom kategori atau wilayah. Karena itu dashboard tidak
+membuat kategori semu. Domain sumber diturunkan dari URL. Tanggal yang gagal
+diparse tetap dipertahankan untuk analisis non-temporal dan dikeluarkan dari
+grafik berbasis waktu.
 
-Tempatkan semua part Parquet Indonesian News AZ di `data/raw/` atau subfoldernya. Dashboard Phase 3 mencari file `*.parquet` secara rekursif hanya di dalam `data/raw/` dan membaca sumber tersebut langsung dengan DuckDB; dashboard tidak memerlukan `data/processed/`. Dataset tidak disimpan di Git; `.gitignore` sudah mengabaikan file Parquet. Skema, sumber, serta proses pipeline Phase 2 dijelaskan di [`data/README.md`](data/README.md).
+Analisis kata menggunakan sampel deterministik maksimal 10.000 artikel terfilter
+agar penggunaan memori tetap terkendali.
 
-Perintah lokal dan Docker di atas tetap berlaku. Container memakai port 8501 agar sesuai dengan Hugging Face Spaces. Untuk tes integrasi Phase 3:
+## Dataset Hugging Face dan Snapshot Dashboard
+
+Dataset IndoNews dipublikasikan di:
+
+https://huggingface.co/datasets/bigoooo/indonesian-news-processed
+
+Repository Hugging Face tersebut memuat dua file Parquet yang berasal dari
+dataset dan jumlah baris yang sama:
+
+| File | Fungsi |
+|---|---|
+| `indonesian_news_processed.parquet` | Dataset lengkap hasil deduplikasi dengan 1.041.398 baris dan kolom `date`, `link`, `title`, serta `text`. |
+| `indonesian_news_dashboard.parquet` | Snapshot ringan untuk deployment dengan 1.041.398 baris dan kolom `date`, `link`, `title`, `title_chars`, `body_chars`, serta `domain`. |
+
+### Alasan terdapat dua file Parquet
+
+Dataset lengkap dan snapshot dashboard memiliki fungsi yang berbeda:
+
+- `indonesian_news_processed.parquet` digunakan sebagai sumber utama, bukti skala data, reproducibility, dan analisis lanjutan.
+- `indonesian_news_dashboard.parquet` digunakan sebagai sumber operasional dashboard publik agar startup tidak melebihi batas memori Streamlit Cloud.
+
+Dataset lengkap berukuran sekitar 839 MB, sedangkan snapshot dashboard
+berukuran sekitar 69 MB.
+
+Snapshot dashboard dibuat langsung dari dataset lengkap menggunakan DuckDB.
+Tidak ada data dummy, baris tambahan, atau pengurangan jumlah baris. Snapshot
+tetap memiliki 1.041.398 baris, tetapi tidak memuat kolom `text` saat startup.
+Kolom `title_chars`, `body_chars`, dan `domain` sudah dihitung sebelumnya saat
+proses pembuatan snapshot.
+
+Pemisahan ini dilakukan karena Streamlit Cloud memiliki batas memori. Jika
+dashboard membaca file lengkap dan melakukan agregasi berat saat startup,
+aplikasi dapat mengalami `Out of Memory`. Snapshot ringan membuat dashboard
+lebih stabil dan hemat memori.
+
+Metadata validasi disimpan dalam:
+
+- `validation.json`
+- `validation_dashboard.json`
+
+Aplikasi publik membaca snapshot ringan melalui konfigurasi:
+
+```toml
+INDONEWS_DATA_SOURCE = "hf://datasets/bigoooo/indonesian-news-processed/indonesian_news_dashboard.parquet"
+```
+
+Dataset lengkap tetap dipertahankan sebagai sumber utama dan bukti skala data,
+sedangkan snapshot ringan digunakan untuk menjalankan dashboard publik.
+
+## Dataset dan Eksekusi
+
+### Eksekusi lokal
+
+Untuk penggunaan lokal, file Parquet raw dapat ditempatkan di:
+
+```text
+data/raw/
+```
+
+atau pada subfolder di dalamnya. Adapter mencari file `.parquet` secara
+rekursif dan membaca data lokal menggunakan DuckDB.
+
+### Eksekusi publik
+
+Pada Streamlit Community Cloud, dashboard membaca:
+
+```text
+hf://datasets/bigoooo/indonesian-news-processed/indonesian_news_dashboard.parquet
+```
+
+melalui variabel Secret:
+
+```toml
+INDONEWS_DATA_SOURCE = "hf://datasets/bigoooo/indonesian-news-processed/indonesian_news_dashboard.parquet"
+```
+
+Dataset besar tidak disimpan di GitHub karena ukurannya besar. File Parquet
+diabaikan oleh `.gitignore`.
+
+## Pengujian
+
+Tes integrasi Phase 3 dapat dijalankan dengan:
 
 ```bash
 python -m unittest discover -s tests -p test_news_analytics.py -v
 ```
 
-### Hasil verifikasi Phase 3
+Kompilasi modul:
 
-- **Tes Phase 3:** tes integrasi memakai fixture Parquet kecil untuk discovery rekursif, filter, tren, domain, analisis kata Polars, dan empat halaman Streamlit.
-- **Dataset lokal:** adapter menemukan 441 file Parquet dengan kolom `date`, `link`, `title`, dan `text` di bawah `data/raw/`.
-- **Kompilasi:** modul dashboard dan tes Phase 3 diperiksa menggunakan `py_compile`.
-- **Dependency:** `huggingface_hub` tercantum di `requirements.txt` untuk opsi pengunduhan dataset pada wrapper Phase 2.
-- **Batas verifikasi:** statistik penuh pada dataset lokal dan deployment Hugging Face Space belum diuji. Tes Phase 3 tidak menggantikan tes backend Phase 2.
+```bash
+python -m py_compile app.py src/news_analytics.py src/phase3_adapter.py
+python -m compileall src/ui
+```
 
-### Struktur Phase 3
+Pemeriksaan whitespace:
+
+```bash
+git diff --check
+```
+
+## Hasil Verifikasi Phase 3
+
+- Tes Phase 3 berhasil dengan 6 test lulus.
+- Adapter menemukan 441 file Parquet pada dataset lokal.
+- Schema raw terdiri dari `date`, `link`, `title`, dan `text`.
+- Dashboard memiliki lima halaman utama.
+- Snapshot dashboard memiliki 1.041.398 baris.
+- Startup menggunakan metadata dari `validation_dashboard.json`.
+- Kolom `text` tidak dimuat saat startup dashboard.
+- Dashboard publik menggunakan snapshot Parquet ringan.
+- Protected backend Phase 2 tidak diubah.
+
+## Arsitektur Deployment
+
+```text
+Data raw lokal
+      ↓
+DuckDB dan proses deduplikasi
+      ↓
+indonesian_news_processed.parquet
+      ↓
+Snapshot dashboard ringan
+      ↓
+Hugging Face Datasets
+      ↓
+Streamlit Community Cloud
+      ↓
+Dashboard IndoNews Analytics
+```
+
+GitHub menyimpan kode aplikasi, Hugging Face menyimpan dataset Parquet, dan
+Streamlit Community Cloud menjalankan dashboard publik.
+
+## Insight Utama
+
+1. [Isi insight berbasis angka dari dashboard]
+2. [Isi insight berbasis angka dari dashboard]
+3. [Isi insight berbasis angka dari dashboard]
+4. [Isi insight berbasis angka dari dashboard]
+5. [Isi insight berbasis angka dari dashboard]
+
+## Etika Data dan UU PDP
+
+Dataset berisi metadata dan teks berita publik. Dashboard tidak menambahkan
+data pribadi baru, tidak melakukan identifikasi individu, dan tidak menampilkan
+informasi sensitif di luar isi dataset sumber.
+
+Risiko yang mungkin muncul adalah munculnya nama individu atau informasi pribadi
+di dalam teks berita. Karena itu dashboard membatasi penggunaan data pada
+analisis agregat, tidak melakukan profiling individu, dan tidak menggunakan
+data untuk keputusan otomatis terhadap seseorang.
+
+## Struktur Phase 3
 
 ```text
 app.py                  # UI Streamlit dan navigasi
-src/news_analytics.py   # query berita DuckDB dan analisis kata Polars
-src/queries.py          # query generik Phase 2, dipertahankan
-src/utils.py            # utilitas Phase 2, dipertahankan
-tests/                  # tes integrasi backend dengan Parquet sementara
+src/news_analytics.py   # Query berita DuckDB dan analisis kata
+src/phase3_adapter.py   # Adapter sumber data raw dan Hugging Face
+src/queries.py          # Query generik Phase 2
+src/utils.py            # Utilitas Phase 2
+data/export_hf_dataset.py
+data/export_dashboard_snapshot.py
+tests/                  # Tes integrasi dengan Parquet sementara
 ```
 
-Rancangan dan catatan as-built Phase 3 tersedia di [`docs/architecture.md`](docs/architecture.md). Tautan live Space dan video demo masih perlu diisi tim setelah deployment/perekaman sesuai ketentuan tugas.
+Rancangan dan catatan as-built Phase 3 tersedia di:
+
+```text
+docs/architecture.md
+```

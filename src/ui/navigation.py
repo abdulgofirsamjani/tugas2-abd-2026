@@ -10,7 +10,10 @@ def filters(dataset) -> data.Filters:
     session = st.session_state
     st.text_input("Kata kunci", key="news_search", on_change=state.sync_search,
                   placeholder="Cari topik berita...")
-    st.selectbox("Cari pada", list(SEARCH_FIELDS), key="search_field")
+    search_fields = list(SEARCH_FIELDS) if dataset is None or dataset.has_text_source else ["Judul"]
+    if session.get("search_field") not in search_fields:
+        session.search_field = search_fields[0]
+    st.selectbox("Cari pada", search_fields, key="search_field")
     custom = st.selectbox("Periode", ["Semua tanggal", "Pilih rentang"],
                           key="date_mode") == "Pilih rentang"
     start = end = None
