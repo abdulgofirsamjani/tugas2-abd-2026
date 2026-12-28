@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime
 import json
+from datetime import date, datetime
 
 import duckdb
 import polars as pl
 
 from .phase3_adapter import RawDataset, open_raw_dataset
+from .queries import FilterArtikel, query_agregasi_temporal
 from .utils import frekuensi_kata
-
 
 KEYWORD_SAMPLE_LIMIT = 10_000
 MAX_ROW_LIMIT = 1_000
@@ -20,6 +20,8 @@ PERIODS = {
     "Bulanan": ("month", "1mo", 3),
     "Tahunan": ("year", "1y", 3),
 }
+PHASE2_TREND_INTERVALS = {"Harian": "1 DAY", "Bulanan": "1 MONTH", "Tahunan": "1 YEAR"}
+PHASE2_SEARCH_FIELDS = {"Judul": "judul", "Isi berita": "isi", "Judul dan isi": "semua"}
 SEARCH_FIELDS = {
     "Judul": ("title",),
     "Isi berita": ("text",),
@@ -184,17 +186,30 @@ def get_trend(
     )
     include_text = bool(search_text.strip() and "text" in SEARCH_FIELDS[search_field])
     with open_raw_dataset(dataset, include_text=include_text) as con:
-        frame = _to_polars(
-            con,
-            f"""
-            SELECT DATE_TRUNC('{unit}', tanggal)::DATE AS period,
-                   COUNT(*)::BIGINT AS articles
-            FROM artikel {where}
-            GROUP BY 1
-            ORDER BY 1
-            """,
-            params,
-        )
+        if phase2_interval := PHASE2_TREND_INTERVALS.get(interval):
+            # View artikel Phase 3 memakai kolom tanggal yang sama dengan kueri Phase 2.
+            # Koneksi tetap milik satu pemanggilan, sehingga aman untuk sesi paralel.
+            query_filters = FilterArtikel(
+                start_date=start_date, end_date=end_date,
+                keyword=search_text, search_in=PHASE2_SEARCH_FIELDS[search_field],
+                include_invalid_dates=include_undated,
+            )
+            frame = query_agregasi_temporal(con, phase2_interval, query_filters).rename(
+                {"periode_waktu": "period", "volume": "articles"}
+            )
+        else:
+            # Phase 2 belum menyediakan interval minggu; pertahankan semantik UI.
+            frame = _to_polars(
+                con,
+                f"""
+                SELECT DATE_TRUNC('{unit}', tanggal)::DATE AS period,
+                       COUNT(*)::BIGINT AS articles
+                FROM artikel {where}
+                GROUP BY 1
+                ORDER BY 1
+                """,
+                params,
+            )
     if frame.is_empty():
         return frame.with_columns(pl.lit(None, dtype=pl.Float64).alias("moving_average"))
     frame = frame.upsample("period", every=every).with_columns(pl.col("articles").fill_null(0))
