@@ -198,16 +198,32 @@ class BackendTests(unittest.TestCase):
         self.assertEqual(freqs.rows(), [("pola", 3), ("kata", 1)])
 
     def test_streamlit_preview(self):
+        from src.phase3_adapter import resolve_raw_dataset
+
         app_path = Path(__file__).resolve().parents[1] / "app.py"
-        with patch("src.pipeline.get_snapshot", return_value=self.snapshot):
+        dataset = resolve_raw_dataset(self.raw)
+        with patch("src.phase3_adapter.resolve_raw_dataset", return_value=dataset):
+            app = AppTest.from_file(str(app_path), default_timeout=30).run()
+            self.assertFalse(app.exception)
+            html = "".join(item.proto.body for item in app.get("html"))
+            self.assertIn('data-count="9"', html)
+            self.assertIn('data-count="5"', html)
+
+            app.button(key="nav_3").click().run()  # Eksplorasi
+            self.assertFalse(app.exception)
+            self.assertEqual(app.session_state["page"], "Eksplorasi")
+            self.assertEqual(len(app.dataframe), 1)
+            self.assertEqual(len(app.dataframe[0].value), 9)
+
+        with patch("src.phase3_adapter.resolve_raw_dataset",
+                   side_effect=FileNotFoundError("Jalankan pipeline.")):
             app = AppTest.from_file(str(app_path), default_timeout=30).run()
         self.assertFalse(app.exception)
-        self.assertEqual([metric.value for metric in app.metric[:2]], ["8", "5"])
-        self.assertEqual(len(app.dataframe), 2)
-        with patch("src.pipeline.get_snapshot", side_effect=FileNotFoundError("Jalankan pipeline.")):
-            app = AppTest.from_file(str(app_path), default_timeout=30).run()
-        self.assertFalse(app.exception)
-        self.assertEqual(app.info[0].value, "Jalankan pipeline.")
+        self.assertEqual(
+            app.error[0].value,
+            "Arsip berita tidak tersedia. Periksa berkas Parquet di data/raw/.",
+        )
+        self.assertEqual(app.text[0].value, "Jalankan pipeline.")
 
 
 class PipelineEdgeTests(unittest.TestCase):
