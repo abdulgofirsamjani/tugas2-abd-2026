@@ -1,5 +1,7 @@
 # Dokumen Arsitektur & Pitch Proposal Produk Data (Phase 1)
 
+Bagian 1–5 memuat proposal awal, wireframe, dan catatan pembaruan. Pembagian peran ada pada bagian 6; fitur yang benar-benar diterapkan dijelaskan pada bagian 7.
+
 **Mata Kuliah:** Analisis Big Data  
 **Target Check-in:** Pertemuan 10 (Diumumkan Pertemuan 8, repositori dibagikan Pertemuan 9)  
 **Nama Tim:** KRS28BJZ  
@@ -138,19 +140,7 @@ flowchart TD
 
 DuckDB digunakan sebagai mesin kueri analitik utama untuk membaca dan melakukan pengolahan dataset Indonesian News AZ.
 
-Operasi yang direncanakan meliputi:
-
-- Membaca 441 file Parquet menggunakan fungsi `read_parquet()`.
-- Melakukan pemeriksaan struktur dan tipe data.
-- Melakukan pemeriksaan nilai kosong dan tanggal tidak valid.
-- Melakukan deduplikasi berdasarkan kombinasi kolom `date`, `link`, `title`, dan `text`.
-- Mengonversi kolom tanggal menggunakan fungsi `TRY_CAST()`.
-- Melakukan filtering berdasarkan tahun, bulan, rentang tanggal, dan kata kunci.
-- Menghitung jumlah artikel berdasarkan periode waktu.
-- Menghitung jumlah URL unik.
-- Menghitung rata-rata panjang judul dan isi artikel.
-- Melakukan agregasi data untuk kebutuhan visualisasi.
-- Membatasi jumlah artikel yang ditampilkan pada tabel menggunakan fungsi `LIMIT`.
+Rancangan awalnya mencakup pembacaan 441 file Parquet, validasi skema dan tanggal, serta deduplikasi baris identik pada `date`, `link`, `title`, dan `text`. Kueri DuckDB juga direncanakan untuk filter berparameter, jumlah artikel dan URL unik, rata-rata panjang teks, agregasi waktu, dan tabel berbatas `LIMIT`.
 
 DuckDB dipilih karena mampu menjalankan kueri analitik secara langsung terhadap file Parquet serta mendukung pemrosesan data berukuran besar secara efisien.
 
@@ -158,43 +148,17 @@ DuckDB dipilih karena mampu menjalankan kueri analitik secara langsung terhadap 
 
 Polars digunakan untuk melakukan transformasi lanjutan terhadap data dan hasil kueri DuckDB.
 
-Operasi yang direncanakan meliputi:
-
-- Melakukan transformasi data menggunakan pendekatan LazyFrame.
-- Menghasilkan fitur tahun dan bulan berdasarkan tanggal yang valid.
-- Membuat fitur tambahan berupa panjang judul berita.
-- Membuat fitur tambahan berupa panjang isi artikel.
-- Melakukan normalisasi teks menjadi huruf kecil.
-- Melakukan tokenisasi dan penyaringan kata umum atau stopwords untuk analisis frekuensi kata.
-- Menghitung frekuensi kemunculan kata kunci.
-- Menghitung moving average jumlah berita untuk analisis tren pemberitaan.
-- Melakukan pengurutan dan penyusunan hasil agregasi.
-- Menyiapkan data terstruktur untuk kebutuhan visualisasi Plotly.
-
-Pemanfaatan Polars LazyFrame bertujuan mendukung transformasi data yang efisien serta mengurangi penggunaan memori selama proses pengolahan.
+Polars direncanakan untuk transformasi `LazyFrame`, fitur tanggal dan panjang teks, serta normalisasi dan frekuensi kata. Hasil agregasi kemudian disiapkan untuk visualisasi; rincian pembagian kerja aktual DuckDB dan Polars ada pada bagian 7.
 
 ### 4.3 Strategi Optimasi Memori & Caching Streamlit
 
-Untuk menjaga performa dashboard, strategi optimasi yang direncanakan meliputi:
-
-- Menggunakan format Parquet sebagai format penyimpanan utama karena mendukung pembacaan data secara efisien.
-- Melakukan kueri secara langsung menggunakan DuckDB.
-- Menjalankan proses deduplikasi pada tahap persiapan data agar tidak dilakukan berulang kali setiap pengguna mengubah filter.
-- Menggunakan teknik column projection untuk membaca kolom yang diperlukan saja.
-- Menggunakan filtering sedini mungkin untuk mengurangi jumlah data yang diproses.
-- Memanfaatkan Polars LazyFrame untuk transformasi data.
-- Menggunakan decorator `@st.cache_data` pada fungsi kueri dan agregasi yang membutuhkan waktu pemrosesan relatif lama.
-- Menjadikan parameter filter sebagai bagian dari cache key agar hasil kueri sesuai dengan pilihan pengguna.
-- Menghindari penyimpanan seluruh dataset mentah ke dalam Streamlit session state.
-- Membatasi jumlah baris yang ditampilkan pada tabel dashboard.
-- Mengirimkan hasil agregasi ke antarmuka, bukan seluruh dataset mentah.
-- Membatasi penggunaan memori DuckDB dan memanfaatkan penyimpanan sementara apabila diperlukan.
-
-Strategi tersebut membantu aplikasi beroperasi dalam batas sumber daya Streamlit Community Cloud; dashboard publik menggunakan snapshot ringan.
+Rancangan optimasi meliputi Parquet, deduplikasi sebelum dashboard berjalan, proyeksi kolom dan filter sedini mungkin, serta pembatasan baris tabel. Hasil kueri kecil direncanakan masuk `st.cache_data` dengan filter sebagai bagian kunci cache; dataset mentah tidak disimpan dalam session state. Pengaturan memori DuckDB dan ruang sementara membantu pemrosesan data besar.
 
 ---
 
-## 5. Rencana Tampilan Dashboard (Wireframe & Fitur UI)
+## 5. Rancangan Awal Tampilan Dashboard (Wireframe & Fitur UI)
+
+Daftar dan wireframe berikut merupakan rencana Phase 1. Status fitur final dirangkum setelah wireframe dan pada bagian 7.
 
 ### 5.1 Header & Key Metrics KPI
 
@@ -276,6 +240,8 @@ Dashboard menyediakan beberapa filter yang dapat digunakan pengguna:
 
 Tampilan dashboard dirancang agar sederhana, informatif, responsif, dan mudah digunakan. Seluruh grafik utama akan menggunakan Plotly untuk mendukung interaksi seperti hover, zoom, dan eksplorasi data.
 
+**Implementasi akhir:** navigasi memakai halaman Beranda, Ringkasan, Analisis, Eksplorasi, dan Kualitas Data. Sidebar menyediakan rentang tanggal, kata kunci, resolusi tren, dan jumlah artikel per halaman. Analisis menampilkan tren, distribusi panjang, kata populer, sumber, dan forecasting dari artefak offline. Tabel Eksplorasi mendukung pagination dan unduhan CSV per halaman. Pemilih tahun khusus, range slider, dan box plot pada rancangan awal tidak menjadi fitur akhir.
+
 Visualisasi spasial tidak digunakan karena dataset tidak memiliki kolom wilayah atau koordinat geografis. Sebagai gantinya, dashboard menyediakan analisis kata kunci yang sesuai dengan karakteristik dataset berita.
 
 ---
@@ -304,8 +270,6 @@ Seluruh anggota berkomitmen untuk memahami sistem yang dikembangkan serta bertan
 
 ---
 
-**Catatan:** Bagian awal dokumen berasal dari proposal Phase 1. Implementasi Phase 2 dan dashboard Phase 3 dijelaskan di bawah; dashboard publik menggunakan Streamlit Community Cloud.
-
 ### Status Realisasi Phase 2 (Data Pipeline & Query Engine)
 
 - **Snapshot & Validasi (`src.pipeline`):** `data/processed/<revisi>/` menyimpan file Parquet hasil deduplikasi (`articles-00.parquet`–`articles-15.parquet` pada snapshot penuh, penomoran sesuai ID bucket `hash(link) % 16`, kompresi ZSTD, `ROW_GROUP_SIZE 8192`, `ORDER BY tanggal NULLS LAST`) beserta `validation.json` yang diterbitkan secara atomik. Pipeline memproses **1.149.789 baris mentah** dari 441 file menjadi **1.041.398 baris unik** (**1.029.485 URL unik**) tanpa Pandas.
@@ -316,7 +280,7 @@ Seluruh anggota berkomitmen untuk memahami sistem yang dikembangkan serta bertan
 
 ## 7. Catatan Implementasi Phase 3
 
-Bagian proposal Phase 1 di atas dipertahankan sebagai catatan rancangan. Implementasi dashboard memakai skema yang dapat diverifikasi dari dataset aktual: `date`, `link`, `title`, dan `text`. Dataset tidak memiliki kolom kategori atau wilayah, sehingga aplikasi tidak menampilkan distribusi kategori/wilayah buatan. Analisis sumber menggunakan domain yang diekstrak dari URL pada kolom `link`.
+Implementasi dashboard memakai skema dataset aktual: `date`, `link`, `title`, dan `text`. Dataset tidak memiliki kolom kategori atau wilayah, sehingga aplikasi tidak menampilkan distribusi kategori/wilayah buatan. Analisis sumber menggunakan domain yang diekstrak dari URL pada kolom `link`.
 
 Tim menyatakan dosen telah mengizinkan penggunaan dataset IndoNews. Tanggal, media, dan bukti konfirmasi belum dicatat; izin ini tidak dianggap sebagai bukti bahwa sumber memiliki metadata kategori/wilayah atau tanggal valid pada setiap baris.
 

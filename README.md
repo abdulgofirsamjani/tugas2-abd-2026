@@ -78,7 +78,7 @@ Docker digunakan sebagai bukti reprodusibilitas lokal. Deployment publik utama m
 │   ├── README.md
 │   ├── export_hf_dataset.py
 │   ├── export_dashboard_snapshot.py
-│   └── forecasting/           # Artefak eksperimen offline lokal
+│   └── forecasting/           # Artefak forecasting offline
 ├── docs/
 │   ├── architecture.md
 │   ├── forecasting.md
@@ -162,84 +162,27 @@ tidak berubah mengikuti filter dashboard; kolom `text` tidak tersedia di snapsho
 
 ## Dataset Hugging Face dan Snapshot Dashboard
 
-Dataset IndoNews dipublikasikan di:
+Hasil olahan berada di [Hugging Face Datasets](https://huggingface.co/datasets/bigoooo/indonesian-news-processed). Kedua berkas berikut berisi **1.041.398 artikel** hasil deduplikasi:
 
-https://huggingface.co/datasets/bigoooo/indonesian-news-processed
+| Berkas | Ukuran | Isi dan penggunaan |
+|---|---:|---|
+| `indonesian_news_processed.parquet` | 839.249.174 byte (839,25 MB) | Dataset lengkap: `date`, `link`, `title`, `text`, `tanggal`, `panjang_judul`, `panjang_isi`, `salinan`; untuk analisis yang memerlukan isi artikel. |
+| `indonesian_news_dashboard.parquet` | 69.476.947 byte (69,48 MB) | Snapshot dari hasil olahan: `date`, `link`, `title`, `title_chars`, `body_chars`, `domain`; sumber dashboard publik. |
 
-Repository Hugging Face tersebut memuat dua file Parquet yang berasal dari
-dataset dan jumlah baris yang sama:
-
-| File | Fungsi |
-|---|---|
-| `indonesian_news_processed.parquet` | Dataset lengkap hasil deduplikasi dengan 1.041.398 baris; empat kolom sumber `date`, `link`, `title`, `text` serta kolom hasil olahan `tanggal`, `panjang_judul`, `panjang_isi`, `salinan`. |
-| `indonesian_news_dashboard.parquet` | Snapshot ringan untuk deployment dengan 1.041.398 baris dan kolom `date`, `link`, `title`, `title_chars`, `body_chars`, serta `domain`. |
-
-### Alasan terdapat dua file Parquet
-
-Dataset lengkap dan snapshot dashboard memiliki fungsi yang berbeda:
-
-- `indonesian_news_processed.parquet` digunakan sebagai sumber utama, bukti skala data, reproducibility, dan analisis lanjutan.
-- `indonesian_news_dashboard.parquet` digunakan sebagai sumber operasional dashboard publik agar startup tidak melebihi batas memori Streamlit Cloud.
-
-Dataset lengkap berukuran **839.249.174 byte (839,25 MB)**, sedangkan snapshot
-dashboard berukuran **69.476.947 byte (69,48 MB, sekitar 69,5 MB)**. Selisih ukuran
-sekitar **91,72%** berasal terutama dari tidak dimuatnya isi artikel (`text`)
-pada snapshot ringan; kedua berkas tetap berisi 1.041.398 baris.
-
-Snapshot dashboard dibuat langsung dari dataset lengkap menggunakan DuckDB.
-Snapshot tetap memiliki 1.041.398 baris, tetapi tidak memuat kolom `text` saat startup.
-Kolom `title_chars`, `body_chars`, dan `domain` sudah dihitung sebelumnya saat
-proses pembuatan snapshot.
-
-Pemisahan ini dilakukan karena Streamlit Cloud memiliki batas memori. Jika
-dashboard membaca file lengkap dan melakukan agregasi berat saat startup,
-aplikasi dapat mengalami `Out of Memory`. Snapshot ringan membuat dashboard
-lebih stabil dan hemat memori.
+Snapshot dibuat dengan DuckDB tanpa kolom `text`. Ukurannya sekitar **91,72% lebih kecil**, sehingga startup dashboard lebih hemat memori; ukuran judul dan isi serta domain sudah dihitung sebelumnya.
 
 Metadata validasi disimpan dalam:
 
 - `data/processed/validation.json` (hasil pipeline lokal)
 - `data/processed/validation_dashboard.json` (metadata snapshot yang terlacak Git)
 
-Aplikasi publik membaca snapshot ringan melalui konfigurasi:
+Aplikasi publik membaca snapshot melalui `INDONEWS_DATA_SOURCE`:
 
 ```toml
 INDONEWS_DATA_SOURCE = "hf://datasets/bigoooo/indonesian-news-processed/indonesian_news_dashboard.parquet"
 ```
 
-Dataset lengkap tetap dipertahankan sebagai sumber utama dan bukti skala data,
-sedangkan snapshot ringan digunakan untuk menjalankan dashboard publik.
-
-## Dataset dan Eksekusi
-
-### Eksekusi lokal
-
-Untuk penggunaan lokal, file Parquet raw dapat ditempatkan di:
-
-```text
-data/raw/
-```
-
-atau pada subfolder di dalamnya. Adapter mencari file `.parquet` secara
-rekursif dan membaca data lokal menggunakan DuckDB.
-
-### Eksekusi publik
-
-Pada Streamlit Community Cloud, dashboard membaca:
-
-```text
-hf://datasets/bigoooo/indonesian-news-processed/indonesian_news_dashboard.parquet
-```
-
-melalui variabel konfigurasi aplikasi:
-
-```toml
-INDONEWS_DATA_SOURCE = "hf://datasets/bigoooo/indonesian-news-processed/indonesian_news_dashboard.parquet"
-```
-
-URL dataset publik bukan token. Jika nantinya memakai token, simpan di Secrets,
-bukan di repo. Dataset besar tidak disimpan di GitHub; Parquet diabaikan oleh
-`.gitignore`.
+URL dataset publik bukan token. Token akses, jika diperlukan kelak, disimpan di Secrets. Parquet besar tetap di luar Git; petunjuk sumber lokal ada pada bagian **Menjalankan secara lokal**.
 
 ## Pengujian
 
