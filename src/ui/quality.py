@@ -3,7 +3,7 @@
 import streamlit as st
 
 from . import data
-from .formatting import dots, number, period, size, stat
+from .formatting import dots, number, period, size, source_kind
 
 
 def render(dataset, filters) -> None:
@@ -11,21 +11,23 @@ def render(dataset, filters) -> None:
     with st.spinner("Memeriksa seluruh arsip…"):
         info = data.dataset_info(dataset)
     total = info["total_articles"]
-    source_status = (
-        "Snapshot Parquet ringan aktif."
-        if dataset.dashboard else "Dataset mentah dibaca langsung dari Parquet."
-    )
+    kind = source_kind(dataset)
+    source_status = {
+        "Raw dataset": "Raw dataset (Dataset mentah) dibaca langsung dari Parquet.",
+        "Processed dataset": "Processed dataset hasil deduplikasi aktif.",
+        "Dashboard snapshot": "Dashboard snapshot ringan hasil deduplikasi aktif.",
+    }[kind]
     st.success(f"Sumber data aktif · {source_status}")
     metrics = st.columns(4, gap="medium")
     values = (
-        (total, "baris mentah tanpa deduplikasi"),
+        (total, "baris mentah tanpa deduplikasi" if kind == "Raw dataset" else "artikel setelah deduplikasi"),
         (info["unique_links"], "URL unik"),
         (info["file_count"], "file Parquet"),
         (size(info["source_bytes"]), "total ukuran sumber"),
     )
     for column, (value, label) in zip(metrics, values):
         with column:
-            stat(value, label)
+            st.metric(label, number(value) if isinstance(value, int) else value)
     with st.container(key="schema"):
         st.subheader("Skema")
         st.text(" · ".join(info["columns"]))
@@ -34,6 +36,8 @@ def render(dataset, filters) -> None:
         st.text(dataset.source)
     st.subheader("Kelengkapan data")
     st.caption("Pemeriksaan mencakup seluruh arsip, terlepas dari filter berita.")
+    if dataset.dashboard:
+        st.caption("Snapshot tidak menyimpan kolom text; kelengkapan isi berasal dari metadata validasi saat snapshot dibuat.")
     checks = [
         ("Tanggal publikasi valid", "Tanggal tidak terbaca", info["invalid_dates"]),
         ("Judul tersedia", "Judul kosong", info["missing_titles"]),

@@ -3,7 +3,7 @@
 import streamlit as st
 
 from . import data, globe, state
-from .formatting import dots, number, period
+from .formatting import dots, number, period, source_kind
 
 
 def hero() -> None:
@@ -60,6 +60,7 @@ def render(dataset, filters) -> None:
     start, end = info["first_date"], info["last_date"]
     articles, links = info["total_articles"], info["unique_links"]
     files = info["file_count"]
+    article_label = "artikel mentah" if source_kind(dataset) == "Raw dataset" else "artikel setelah deduplikasi"
     dates = ""
     if start and end:
         years = str(start.year) if start.year == end.year else f"{start.year}–{end.year}"
@@ -67,7 +68,7 @@ def render(dataset, filters) -> None:
             <p>{period(start)} sampai {period(end)}</p></section>"""
     st.html(f"""
         <section class="story"><div class="big" data-count="{articles}">{number(articles)}</div>
-            <h2>artikel mentah.</h2></section>
+            <h2>{article_label}.</h2><p>{source_kind(dataset)}</p></section>
         <section class="story right"><div class="big" data-count="{links}">{number(links)}</div>
             <h2>URL unik di antaranya.</h2></section>
         <section class="story"><h2>{number(files)} file Parquet. Satu titik, satu file.</h2>

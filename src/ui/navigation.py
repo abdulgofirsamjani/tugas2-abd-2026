@@ -3,6 +3,7 @@
 import streamlit as st
 
 from src.news_analytics import PERIODS, SEARCH_FIELDS
+
 from . import data, state
 
 
@@ -51,11 +52,14 @@ def filters(dataset) -> data.Filters:
 
 
 def navbar(dataset) -> data.Filters:
+    with st.sidebar:
+        st.title("Filter arsip")
+        st.caption("Saring artikel pada halaman Ringkasan, Analisis, dan Eksplorasi.")
+        active_filters = filters(dataset)
     with st.container(key="orbit_nav", horizontal=True, vertical_alignment="center", gap=None):
         st.button("IndoNews", key="orbit_brand", on_click=state.navigate, args=("Beranda",))
         with st.container(key="orbit_links", horizontal=True, width="content", gap=None):
             for i, page in enumerate(state.PAGES):
                 st.button(page, key=f"nav_{i}", on_click=state.navigate, args=(page,),
                           type="primary" if page == st.session_state.page else "secondary")
-        with st.popover("Filter", key="orbit_filter"):
-            return filters(dataset)
+    return active_filters
