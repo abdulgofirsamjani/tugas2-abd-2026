@@ -1,0 +1,18 @@
+.git
+.venv
+venv
+env
+.cache
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+.ruff_cache
+.env
+**/.env
+.streamlit/secrets.toml
+**/secrets.toml
+
+# Dataset besar tetap di luar konteks build; metadata validasi tetap tersedia.
+data/raw/
+data/processed/*
+!data/processed/validation_dashboard.json
