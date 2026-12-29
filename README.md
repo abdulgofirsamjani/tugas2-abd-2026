@@ -27,7 +27,7 @@ Produk data Tugas 2 Analisis Big Data untuk mengeksplorasi tren pemberitaan digi
 ## Tautan Produk Data
 
 - **Live Dashboard:** https://indonews-analytics.streamlit.app
-- **Dataset Hugging Face:** https://huggingface.co/datasets/bigoooo/indonesian-news-processed
+- **Dataset Hugging Face:** https://huggingface.co/datasets/abdulgofirsamjani/indonesian-news-processed
 - **Video presentasi:** belum tersedia; tautan akan ditambahkan setelah video 3–4 menit selesai dan dapat diakses.
 
 ## Anggota Kelompok dan Peran
@@ -53,14 +53,14 @@ python -m streamlit run app.py
 Dashboard tersedia di `http://localhost:8501`. Tanpa sumber data lokal, atur `INDONEWS_DATA_SOURCE` ke URL Parquet publik di bawah melalui environment atau pengaturan aplikasi. Alternatifnya, tempatkan berkas Parquet sumber di `data/raw/` beserta subfoldernya (lihat [`data/README.md`](data/README.md)).
 
 ```text
-hf://datasets/bigoooo/indonesian-news-processed/indonesian_news_dashboard.parquet
+hf://datasets/abdulgofirsamjani/indonesian-news-processed/indonesian_news_dashboard.parquet
 ```
 
 ### Menjalankan dengan Docker
 
 ```bash
 docker build -t indonews-analytics:local .
-docker run --rm -p 8501:8501 -e INDONEWS_DATA_SOURCE=hf://datasets/bigoooo/indonesian-news-processed/indonesian_news_dashboard.parquet indonews-analytics:local
+docker run --rm -p 8501:8501 -e INDONEWS_DATA_SOURCE=hf://datasets/abdulgofirsamjani/indonesian-news-processed/indonesian_news_dashboard.parquet indonews-analytics:local
 ```
 
 Docker digunakan sebagai bukti reprodusibilitas lokal. Deployment publik utama menggunakan Streamlit Community Cloud.
@@ -162,7 +162,7 @@ tidak berubah mengikuti filter dashboard; kolom `text` tidak tersedia di snapsho
 
 ## Dataset Hugging Face dan Snapshot Dashboard
 
-Hasil olahan berada di [Hugging Face Datasets](https://huggingface.co/datasets/bigoooo/indonesian-news-processed). Kedua berkas berikut berisi **1.041.398 artikel** hasil deduplikasi:
+Hasil olahan berada di [Hugging Face Datasets](https://huggingface.co/datasets/abdulgofirsamjani/indonesian-news-processed). Kedua berkas berikut berisi **1.041.398 artikel** hasil deduplikasi:
 
 | Berkas | Ukuran | Isi dan penggunaan |
 |---|---:|---|
@@ -179,7 +179,7 @@ Metadata validasi disimpan dalam:
 Aplikasi publik membaca snapshot melalui `INDONEWS_DATA_SOURCE`:
 
 ```toml
-INDONEWS_DATA_SOURCE = "hf://datasets/bigoooo/indonesian-news-processed/indonesian_news_dashboard.parquet"
+INDONEWS_DATA_SOURCE = "hf://datasets/abdulgofirsamjani/indonesian-news-processed/indonesian_news_dashboard.parquet"
 ```
 
 URL dataset publik bukan token. Token akses, jika diperlukan kelak, disimpan di Secrets. Parquet besar tetap di luar Git; petunjuk sumber lokal ada pada bagian **Menjalankan secara lokal**.

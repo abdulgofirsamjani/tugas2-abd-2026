@@ -66,7 +66,7 @@ DuckDB menghitung metrik dan agregasi dashboard. Pada sumber raw/processed, Pola
 
 Pemrosesan Phase 2 memakai `data/raw/` sebagai sumber dan menerbitkan snapshot deduplikasi di `data/processed/<revisi>/`. Dashboard Phase 3 tidak menjalankan preprocessing. Saat membaca sumber raw, baris ditampilkan tanpa deduplikasi ulang; saat membaca snapshot olahan, dashboard memakai 1.041.398 baris hasil deduplikasi. Letakkan part raw yang hendak dianalisis di `data/raw/` beserta subfoldernya jika tidak memakai snapshot atau URL `hf://`.
 
-Dataset besar tidak disimpan di Git. Hasil olahan tersedia di [Hugging Face Datasets](https://huggingface.co/datasets/bigoooo/indonesian-news-processed); dashboard publik di [Streamlit Community Cloud](https://indonews-analytics.streamlit.app/) menggunakan `hf://datasets/bigoooo/indonesian-news-processed/indonesian_news_dashboard.parquet`. Aplikasi membaca sumber Parquet tanpa mengubahnya.
+Dataset besar tidak disimpan di Git. Hasil olahan tersedia di [Hugging Face Datasets](https://huggingface.co/datasets/abdulgofirsamjani/indonesian-news-processed); dashboard publik di [Streamlit Community Cloud](https://indonews-analytics.streamlit.app/) menggunakan `hf://datasets/abdulgofirsamjani/indonesian-news-processed/indonesian_news_dashboard.parquet`. Aplikasi membaca sumber Parquet tanpa mengubahnya.
 
 ## Berkas olahan dan snapshot publik
 
