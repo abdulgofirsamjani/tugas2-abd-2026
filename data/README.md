@@ -60,10 +60,27 @@ Tanggal valid terawal adalah **10 Mei 2019** dan tanggal valid terakhir **1 Okto
 
 ## Aplikasi dashboard Phase 3
 
-`app.py` membaca file Parquet secara rekursif hanya dari `data/raw/` dan menggabungkan part melalui DuckDB `union_by_name`. File harus memiliki kolom `date`, `link`, `title`, dan `text`. Kolom `date` dikonversi dengan `TRY_CAST` ke `DATE`; nilai yang tidak valid tetap tersedia sebagai baris tanpa tanggal untuk analisis non-temporal.
+`app.py` memakai adapter yang mengutamakan snapshot ringan lokal jika tersedia, lalu URL `hf://` yang dikonfigurasi, atau Parquet raw di `data/raw/`. Untuk sumber raw, adapter mencari part secara rekursif dan memerlukan kolom `date`, `link`, `title`, dan `text`. Kolom `date` dikonversi dengan `TRY_CAST` ke `DATE`; nilai yang tidak valid tetap tersedia sebagai baris tanpa tanggal untuk analisis non-temporal.
 
-DuckDB menghitung metrik dan agregasi dashboard. Polars menghitung frekuensi kata dari sampel deterministik maksimal 10.000 artikel terfilter; Streamlit menyimpan ringkasan dataset selama 10 menit dan hasil analisis terfilter selama 5 menit.
+DuckDB menghitung metrik dan agregasi dashboard. Pada sumber raw/processed, Polars menghitung frekuensi kata dari sampel deterministik maksimal 10.000 artikel terfilter; pada snapshot, daftar kata berasal dari agregat global offline dan tidak mengikuti filter. Streamlit menyimpan ringkasan dataset selama 10 menit dan hasil analisis terfilter selama 5 menit.
 
-Pemrosesan Phase 2 memakai `data/raw/` sebagai sumber dan menerbitkan snapshot di `data/processed/<revisi>/`. Dashboard Phase 3 tidak menjalankan preprocessing, tidak membaca `data/processed/`, dan menampilkan baris raw apa adanya tanpa deduplikasi. Letakkan hanya part dataset IndoNews yang hendak dianalisis di `data/raw/` beserta subfoldernya.
+Pemrosesan Phase 2 memakai `data/raw/` sebagai sumber dan menerbitkan snapshot deduplikasi di `data/processed/<revisi>/`. Dashboard Phase 3 tidak menjalankan preprocessing. Saat membaca sumber raw, baris ditampilkan tanpa deduplikasi ulang; saat membaca snapshot olahan, dashboard memakai 1.041.398 baris hasil deduplikasi. Letakkan part raw yang hendak dianalisis di `data/raw/` beserta subfoldernya jika tidak memakai snapshot atau URL `hf://`.
 
-Dataset besar tidak disimpan di Git. Untuk Hugging Face Spaces, siapkan file melalui mekanisme penyimpanan yang dipilih tim dan pastikan dataset tersedia di `data/raw/` saat container berjalan. Aplikasi membaca sumber Parquet tanpa mengubahnya.
+Dataset besar tidak disimpan di Git. Hasil olahan tersedia di [Hugging Face Datasets](https://huggingface.co/datasets/abdulgofirsamjani/indonesian-news-processed); dashboard publik di [Streamlit Community Cloud](https://indonews-analytics.streamlit.app/) menggunakan `hf://datasets/abdulgofirsamjani/indonesian-news-processed/indonesian_news_dashboard.parquet`. Aplikasi membaca sumber Parquet tanpa mengubahnya.
+
+## Berkas olahan dan snapshot publik
+
+| Berkas | Ukuran lokal | Isi |
+|---|---:|---|
+| `indonesian_news_processed.parquet` | 839.249.174 byte (839,25 MB) | 1.041.398 baris hasil deduplikasi; empat kolom sumber dan `tanggal`, `panjang_judul`, `panjang_isi`, `salinan` |
+| `indonesian_news_dashboard.parquet` | 69.476.947 byte (69,48 MB) | Jumlah baris sama; `text` tidak dimuat dan diganti ukuran teks serta `domain` untuk startup hemat memori |
+
+`data/processed/validation_dashboard.json` tetap terlacak Git sebagai metadata snapshot, sedangkan Parquet besar tetap di luar Git. Metadata itu mencatat 1.029.485 URL unik, 101.403 tanggal tidak valid, dan rata-rata panjang isi 2.343,8 karakter. Agregasi DuckDB atas snapshot lokal mengonfirmasi puncak Agustus 2023 sebanyak 118.224 artikel dan `tribunnews.com` sebanyak 107.817 artikel.
+
+Kolom sumber tidak mempunyai kategori atau wilayah. `domain` diturunkan dari URL untuk membandingkan sumber berita; domain tidak merepresentasikan topik ataupun lokasi liputan. Analisis kata pada teks penuh menggunakan sampel deterministik maksimal 10.000 artikel terfilter. Dashboard publik memakai snapshot ringan dan tidak memuat `text` saat startup; peringkat kata pada snapshot merupakan agregat global offline.
+
+Tim menyatakan dosen telah mengizinkan penggunaan dataset IndoNews; tanggal, media, dan bukti konfirmasi belum dicatat. Ketiadaan metadata kategori/wilayah serta tanggal tidak valid tetap menjadi keterbatasan analisis dan tidak disembunyikan oleh persetujuan tersebut.
+
+## Eksperimen forecasting offline
+
+`python scripts/forecast_news_volume.py` membaca snapshot ringan dengan DuckDB dan menulis agregat harian, prediksi, metrik, serta metadata ke `data/forecasting/`. Berkas sumber tidak ditimpa. Tanggal yang tidak teramati dicatat sebagai celah, bukan volume nol. Hasil, split kronologis, dan keterbatasan prediksi satu hari ke depan dijelaskan di [`docs/forecasting.md`](../docs/forecasting.md). Segmen Forecasting di dashboard hanya membaca Parquet prediksi kecil serta JSON metrik/metadata; model tidak dilatih saat startup.

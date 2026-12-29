@@ -33,6 +33,7 @@ def main() -> None:
     except (OSError, ValueError) as exc:
         navigation.navbar(None)
         st.error("Arsip berita tidak tersedia. Periksa berkas Parquet di data/raw/.")
+        st.caption("Periksa snapshot lokal di data/processed/, sumber Parquet di data/raw/, atau konfigurasi INDONEWS_DATA_SOURCE.")
         st.text(str(exc))
         return
 

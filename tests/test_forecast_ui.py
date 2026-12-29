@@ -82,9 +82,9 @@ def test_every_page_analysis_segment_and_explorer(tmp_path):
         assert len(app.get("plotly_chart")) == 1
         assert len(app.metric) == 3
         assert len(app.dataframe[0].value) == 3
-        assert any("Train: 2023-01-01" in item.value for item in app.caption)
-        assert any("Validation: 2023-02-01" in item.value for item in app.caption)
-        assert any("Test: 2023-02-25" in item.value for item in app.caption)
+        assert any("Latih: 2023-01-01" in item.value for item in app.caption)
+        assert any("Validasi: 2023-02-01" in item.value for item in app.caption)
+        assert any("Uji: 2023-02-25" in item.value for item in app.caption)
         assert any("Seasonal Naive 7 hari dipilih" in item.value for item in app.info)
         app.selectbox(key="forecast_method").set_value("Random Forest").run()
         assert not app.exception

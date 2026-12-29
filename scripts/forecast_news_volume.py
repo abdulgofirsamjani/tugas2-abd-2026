@@ -128,7 +128,7 @@ def make_supervised(
 
 
 def chronological_splits(sample_count: int) -> dict[str, slice]:
-    """Reproduksi pembagian Tahap 5A: 60%/20%/sisa, tanpa shuffle."""
+    """Bagi sampel menurut waktu: 60% latih, 20% validasi, sisanya uji."""
     train_end = int(0.6 * sample_count)
     validation_end = train_end + int(0.2 * sample_count)
     if train_end < 1 or validation_end <= train_end or validation_end >= sample_count:

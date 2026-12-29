@@ -187,8 +187,7 @@ def get_trend(
     include_text = bool(search_text.strip() and "text" in SEARCH_FIELDS[search_field])
     with open_raw_dataset(dataset, include_text=include_text) as con:
         if phase2_interval := PHASE2_TREND_INTERVALS.get(interval):
-            # View artikel Phase 3 memakai kolom tanggal yang sama dengan kueri Phase 2.
-            # Koneksi tetap milik satu pemanggilan, sehingga aman untuk sesi paralel.
+            # View artikel kompatibel dengan kueri bersama; koneksi dimiliki pemanggilan ini.
             query_filters = FilterArtikel(
                 start_date=start_date, end_date=end_date,
                 keyword=search_text, search_in=PHASE2_SEARCH_FIELDS[search_field],
@@ -198,7 +197,7 @@ def get_trend(
                 {"periode_waktu": "period", "volume": "articles"}
             )
         else:
-            # Phase 2 belum menyediakan interval minggu; pertahankan semantik UI.
+            # Kueri bersama belum mendukung interval minggu.
             frame = _to_polars(
                 con,
                 f"""

@@ -41,11 +41,11 @@ def render() -> None:
     try:
         predictions, metrics, metadata = load_artifacts(ARTIFACT_DIR)
     except (OSError, ValueError, json.JSONDecodeError, pl.exceptions.PolarsError):
-        st.info("Artefak forecasting offline belum tersedia atau tidak lengkap. Jalankan `python scripts/forecast_news_volume.py` di lingkungan yang memiliki snapshot Parquet.")
+        st.info("Artefak forecasting offline belum tersedia atau tidak lengkap. Hubungi pengelola aplikasi.")
         return
 
     st.caption("Prediksi satu hari ke depan untuk volume artikel dalam arsip IndoNews, bukan seluruh pemberitaan Indonesia. Model dilatih offline; grafik ini hanya membaca hasilnya.")
-    st.caption("Filter artikel pada bilah atas tidak mengubah hasil eksperimen offline ini.")
+    st.caption("Filter arsip di sidebar tidak mengubah hasil eksperimen offline ini.")
     method_names = list(METHODS)
     best = metadata.get("best_method_by_validation_mae", "seasonal_naive_7d")
     default = next((i for i, name in enumerate(method_names) if METHODS[name] == best), 1)
@@ -55,6 +55,7 @@ def render() -> None:
                                     key="forecast_method")
     with right:
         split_label = st.selectbox("Periode evaluasi", ["Test", "Validation"],
+                                   format_func={"Test": "Uji", "Validation": "Validasi"}.__getitem__,
                                    key="forecast_split")
     method = METHODS[method_label]
     split = split_label.lower()
@@ -94,15 +95,16 @@ def render() -> None:
     st.subheader("Pembagian waktu")
     for label in ("train", "validation", "test"):
         period = metadata["splits"][label]
-        st.caption(f"{label.title()}: {period['start']} – {period['end']} · {period['samples']} sampel")
+        display_label = {"train": "Latih", "validation": "Validasi", "test": "Uji"}[label]
+        st.caption(f"{display_label}: {period['start']} – {period['end']} · {period['samples']} sampel")
 
     chosen = metadata.get("best_method_by_validation_mae")
     if chosen == "seasonal_naive_7d":
         seasonal = metrics["test"]["seasonal_naive_7d"]
         forest = metrics["test"]["random_forest"]
         st.info(
-            "Seasonal Naive 7 hari dipilih dari MAE validation terendah. "
-            f"Pada test, MAE-nya {decimal(seasonal['mae'])}, dibanding "
+            "Seasonal Naive 7 hari dipilih dari MAE validasi terendah. "
+            f"Pada periode uji, MAE-nya {decimal(seasonal['mae'])}, dibanding "
             f"{decimal(forest['mae'])} untuk Random Forest; model pohon tidak menjadi metode utama."
         )
     st.caption("Tanggal tanpa rekaman tidak diisi nol. Prediksi dievaluasi satu hari ke depan dengan volume aktual hari sebelumnya tersedia; hasil ini bukan forecast banyak hari sekaligus.")

@@ -1,5 +1,7 @@
 # Dokumen Arsitektur & Pitch Proposal Produk Data (Phase 1)
 
+Bagian 1–5 memuat proposal awal, wireframe, dan catatan pembaruan. Pembagian peran ada pada bagian 6; fitur yang benar-benar diterapkan dijelaskan pada bagian 7.
+
 **Mata Kuliah:** Analisis Big Data  
 **Target Check-in:** Pertemuan 10 (Diumumkan Pertemuan 8, repositori dibagikan Pertemuan 9)  
 **Nama Tim:** KRS28BJZ  
@@ -17,7 +19,7 @@ Namun, besarnya volume data menyebabkan proses eksplorasi dan analisis secara ma
 
 Oleh karena itu, dikembangkan IndoNews Analytics, sebuah produk data berupa dashboard analitik interaktif yang memanfaatkan dataset Indonesian News AZ. Dashboard ini dirancang untuk membantu pengguna melakukan eksplorasi tren pemberitaan berdasarkan waktu, frekuensi kata kunci, dan karakteristik artikel berita.
 
-Sistem ini dirancang menggunakan DuckDB sebagai mesin kueri analitik, Polars untuk transformasi data, serta Streamlit dan Plotly sebagai antarmuka dan visualisasi interaktif. Dashboard akan dipublikasikan melalui HuggingFace Spaces sehingga dapat diakses secara online.
+Sistem menggunakan DuckDB sebagai mesin kueri analitik, Polars untuk transformasi terbatas, serta Streamlit dan Plotly sebagai antarmuka dan visualisasi. Dataset olahan dipublikasikan di Hugging Face Datasets; dashboard publik memakai Streamlit Community Cloud. Dockerfile mendukung pengujian lokal.
 
 ### 1.2 Target Pengguna (Target Audience)
 
@@ -100,14 +102,14 @@ Arsitektur sistem IndoNews Analytics dirancang untuk mengolah dataset berukuran 
 ```mermaid
 flowchart TD
     A["Dataset Indonesian News AZ<br/>441 File Parquet<br/>1.149.789 Baris"]
-    B["DuckDB<br/>Pembacaan dan Deduplikasi Data"]
-    C["DuckDB SQL Engine<br/>Filtering dan Agregasi"]
-    D["Polars LazyFrame<br/>Transformasi dan Analisis Data"]
-    E["Streamlit Caching Layer<br/>@st.cache_data"]
-    F["Streamlit Interactive UI<br/>Sidebar, KPI dan Filter"]
-    G["Plotly Visualizations<br/>Line Chart, Bar Chart dan Histogram"]
-    H["HuggingFace Spaces<br/>Docker Deployment"]
-    I["Pengguna Dashboard"]
+    B["DuckDB<br/>Validasi dan deduplikasi"]
+    C["Parquet lengkap<br/>1.041.398 baris, 839,25 MB"]
+    D["Snapshot dashboard<br/>1.041.398 baris, 69,48 MB"]
+    E["Hugging Face Datasets"]
+    F["DuckDB dan Polars<br/>Agregasi dan sampel kata"]
+    G["Streamlit cache, filter, tabel<br/>dan grafik Plotly"]
+    H["Streamlit Community Cloud"]
+    I["Pengguna"]
 
     A --> B
     B --> C
@@ -117,20 +119,18 @@ flowchart TD
     F --> G
     G --> H
     H --> I
-    F -->|Parameter Filter| C
+    G -->|Parameter filter| F
 ```
 
 ### Penjelasan Aliran Data
 
 1. Dataset Indonesian News AZ dalam format Parquet digunakan sebagai sumber data utama.
-2. DuckDB membaca dataset secara langsung tanpa harus memuat seluruh data mentah ke dalam memori aplikasi.
-3. DuckDB melakukan deduplikasi, filtering, serta agregasi sesuai kebutuhan analisis.
-4. Polars melakukan transformasi lanjutan terhadap hasil kueri dan menghasilkan data terstruktur untuk visualisasi.
-5. Hasil kueri dan transformasi disimpan sementara melalui mekanisme caching Streamlit.
-6. Streamlit menyediakan antarmuka berupa filter interaktif, kartu KPI, dan tabel data.
-7. Plotly digunakan untuk menampilkan hasil analisis dalam bentuk grafik interaktif.
-8. Dashboard dikemas menggunakan Docker dan dipublikasikan melalui HuggingFace Spaces.
-9. Pengguna dapat mengakses dan berinteraksi dengan dashboard melalui browser.
+2. Pipeline DuckDB memvalidasi skema dan tanggal, lalu menghapus baris yang identik pada empat kolom sumber.
+3. Parquet lengkap digunakan sebagai arsip hasil olahan; snapshot tanpa kolom isi (`text`) disiapkan untuk startup dashboard.
+4. Kedua hasil dipublikasikan di Hugging Face Datasets. Dashboard publik membaca snapshot melalui `hf://`.
+5. DuckDB menghitung agregasi dan Polars membantu analisis kata pada sampel terbatas; Streamlit menyimpan hasil sementara di cache.
+6. Streamlit dan Plotly menampilkan filter, KPI, tabel artikel, dan grafik di Streamlit Community Cloud.
+7. Dockerfile tersedia untuk menjalankan aplikasi secara lokal, bukan mekanisme deploy publik.
 
 ---
 
@@ -140,19 +140,7 @@ flowchart TD
 
 DuckDB digunakan sebagai mesin kueri analitik utama untuk membaca dan melakukan pengolahan dataset Indonesian News AZ.
 
-Operasi yang direncanakan meliputi:
-
-- Membaca 441 file Parquet menggunakan fungsi `read_parquet()`.
-- Melakukan pemeriksaan struktur dan tipe data.
-- Melakukan pemeriksaan nilai kosong dan tanggal tidak valid.
-- Melakukan deduplikasi berdasarkan kombinasi kolom `date`, `link`, `title`, dan `text`.
-- Mengonversi kolom tanggal menggunakan fungsi `TRY_CAST()`.
-- Melakukan filtering berdasarkan tahun, bulan, rentang tanggal, dan kata kunci.
-- Menghitung jumlah artikel berdasarkan periode waktu.
-- Menghitung jumlah URL unik.
-- Menghitung rata-rata panjang judul dan isi artikel.
-- Melakukan agregasi data untuk kebutuhan visualisasi.
-- Membatasi jumlah artikel yang ditampilkan pada tabel menggunakan fungsi `LIMIT`.
+Rancangan awalnya mencakup pembacaan 441 file Parquet, validasi skema dan tanggal, serta deduplikasi baris identik pada `date`, `link`, `title`, dan `text`. Kueri DuckDB juga direncanakan untuk filter berparameter, jumlah artikel dan URL unik, rata-rata panjang teks, agregasi waktu, dan tabel berbatas `LIMIT`.
 
 DuckDB dipilih karena mampu menjalankan kueri analitik secara langsung terhadap file Parquet serta mendukung pemrosesan data berukuran besar secara efisien.
 
@@ -160,43 +148,17 @@ DuckDB dipilih karena mampu menjalankan kueri analitik secara langsung terhadap 
 
 Polars digunakan untuk melakukan transformasi lanjutan terhadap data dan hasil kueri DuckDB.
 
-Operasi yang direncanakan meliputi:
-
-- Melakukan transformasi data menggunakan pendekatan LazyFrame.
-- Menghasilkan fitur tahun dan bulan berdasarkan tanggal yang valid.
-- Membuat fitur tambahan berupa panjang judul berita.
-- Membuat fitur tambahan berupa panjang isi artikel.
-- Melakukan normalisasi teks menjadi huruf kecil.
-- Melakukan tokenisasi dan penyaringan kata umum atau stopwords untuk analisis frekuensi kata.
-- Menghitung frekuensi kemunculan kata kunci.
-- Menghitung moving average jumlah berita untuk analisis tren pemberitaan.
-- Melakukan pengurutan dan penyusunan hasil agregasi.
-- Menyiapkan data terstruktur untuk kebutuhan visualisasi Plotly.
-
-Pemanfaatan Polars LazyFrame bertujuan mendukung transformasi data yang efisien serta mengurangi penggunaan memori selama proses pengolahan.
+Polars direncanakan untuk transformasi `LazyFrame`, fitur tanggal dan panjang teks, serta normalisasi dan frekuensi kata. Hasil agregasi kemudian disiapkan untuk visualisasi; rincian pembagian kerja aktual DuckDB dan Polars ada pada bagian 7.
 
 ### 4.3 Strategi Optimasi Memori & Caching Streamlit
 
-Untuk menjaga performa dashboard, strategi optimasi yang direncanakan meliputi:
-
-- Menggunakan format Parquet sebagai format penyimpanan utama karena mendukung pembacaan data secara efisien.
-- Melakukan kueri secara langsung menggunakan DuckDB.
-- Menjalankan proses deduplikasi pada tahap persiapan data agar tidak dilakukan berulang kali setiap pengguna mengubah filter.
-- Menggunakan teknik column projection untuk membaca kolom yang diperlukan saja.
-- Menggunakan filtering sedini mungkin untuk mengurangi jumlah data yang diproses.
-- Memanfaatkan Polars LazyFrame untuk transformasi data.
-- Menggunakan decorator `@st.cache_data` pada fungsi kueri dan agregasi yang membutuhkan waktu pemrosesan relatif lama.
-- Menjadikan parameter filter sebagai bagian dari cache key agar hasil kueri sesuai dengan pilihan pengguna.
-- Menghindari penyimpanan seluruh dataset mentah ke dalam Streamlit session state.
-- Membatasi jumlah baris yang ditampilkan pada tabel dashboard.
-- Mengirimkan hasil agregasi ke antarmuka, bukan seluruh dataset mentah.
-- Membatasi penggunaan memori DuckDB dan memanfaatkan penyimpanan sementara apabila diperlukan.
-
-Strategi tersebut dirancang agar aplikasi dapat beroperasi secara efisien pada lingkungan HuggingFace Spaces dengan batas sumber daya yang tersedia.
+Rancangan optimasi meliputi Parquet, deduplikasi sebelum dashboard berjalan, proyeksi kolom dan filter sedini mungkin, serta pembatasan baris tabel. Hasil kueri kecil direncanakan masuk `st.cache_data` dengan filter sebagai bagian kunci cache; dataset mentah tidak disimpan dalam session state. Pengaturan memori DuckDB dan ruang sementara membantu pemrosesan data besar.
 
 ---
 
-## 5. Rencana Tampilan Dashboard (Wireframe & Fitur UI)
+## 5. Rancangan Awal Tampilan Dashboard (Wireframe & Fitur UI)
+
+Daftar dan wireframe berikut merupakan rencana Phase 1. Status fitur final dirangkum setelah wireframe dan pada bagian 7.
 
 ### 5.1 Header & Key Metrics KPI
 
@@ -278,35 +240,35 @@ Dashboard menyediakan beberapa filter yang dapat digunakan pengguna:
 
 Tampilan dashboard dirancang agar sederhana, informatif, responsif, dan mudah digunakan. Seluruh grafik utama akan menggunakan Plotly untuk mendukung interaksi seperti hover, zoom, dan eksplorasi data.
 
+**Implementasi akhir:** navigasi memakai halaman Beranda, Ringkasan, Analisis, Eksplorasi, dan Kualitas Data. Sidebar menyediakan rentang tanggal, kata kunci, resolusi tren, dan jumlah artikel per halaman. Analisis menampilkan tren, distribusi panjang, kata populer, sumber, dan forecasting dari artefak offline. Tabel Eksplorasi mendukung pagination dan unduhan CSV per halaman. Pemilih tahun khusus, range slider, dan box plot pada rancangan awal tidak menjadi fitur akhir.
+
 Visualisasi spasial tidak digunakan karena dataset tidak memiliki kolom wilayah atau koordinat geografis. Sebagai gantinya, dashboard menyediakan analisis kata kunci yang sesuai dengan karakteristik dataset berita.
 
 ---
 
 ## 6. Pembagian Tugas & Tanggung Jawab Anggota Tim
 
-| Anggota Tim | Tanggung Jawab Utama di Phase 1 - 4 |
-|-------------|-------------------------------------|
-| Abdul Gofir Samjani | Lead Architect, penanggung jawab seluruh Phase 1, pembentukan dan pengelolaan repository, validasi dataset, penyusunan proposal, perancangan arsitektur sistem, serta usulan tanggung jawab integrasi sistem dan deployment. |
-| Fakhri Ziddan Akbar | Usulan penanggung jawab pengembangan data pipeline, penyusunan kueri analitik DuckDB, transformasi Polars, optimasi pemrosesan data, serta pengembangan dan pengujian dashboard. |
+| Anggota Tim | Peran | Tanggung jawab yang terlacak |
+|-------------|------------------------------|-------------------------------|
+| Abdul Gofir Samjani | Aplikasi Frontend; merangkap Repo & Deploy Maintainer | Proposal dan arsitektur Phase 1, dashboard Phase 3, dokumentasi, infrastruktur CI/deploy |
+| Fakhri Ziddan Akbar | Data Backend | Pipeline dan validasi Phase 2, kueri DuckDB/Polars, cache, dan test backend |
 
 ### Rencana Pembagian Tanggung Jawab Berdasarkan Fase
 
 | Tahapan | Penanggung Jawab | Deliverable |
 |---------|------------------|-------------|
 | Phase 1: Pitch & Architecture | Abdul Gofir Samjani | Identitas kelompok, repository GitHub, validasi dataset, proposal topik, dan dokumen arsitektur |
-| Phase 2: Data Pipeline & Query Engine | Fakhri Ziddan Akbar (Usulan) | Data pipeline, DuckDB, Polars, dan optimasi kueri |
-| Phase 3: Streamlit UI & Staging Space | Seluruh anggota (Usulan) | Dashboard Streamlit, visualisasi Plotly, Docker, dan deployment HuggingFace Spaces |
-| Final Release & Presentasi | Seluruh anggota (Usulan) | Final deployment, dokumentasi README.md, video demo, dan presentasi |
+| Phase 2: Data Pipeline & Query Engine | Fakhri Ziddan Akbar | Data pipeline, DuckDB, Polars, dan optimasi kueri |
+| Phase 3: Streamlit UI & Deploy | Abdul Gofir Samjani | Dashboard Streamlit, visualisasi Plotly, Docker lokal, dan deployment Streamlit Community Cloud |
+| Final Release & Video | Seluruh anggota | Dokumentasi akhir, video presentasi 3–4 menit, dan rilis setelah syarat terpenuhi |
 
-Berdasarkan kesepakatan kelompok, seluruh pengerjaan Phase 1 menjadi tanggung jawab Abdul Gofir Samjani. Pembagian tanggung jawab pada fase berikutnya akan difinalisasi berdasarkan kesepakatan seluruh anggota.
+Pembagian peran di atas dikonfirmasi oleh tim dan didukung oleh riwayat commit.
 
 Setiap anggota bertanggung jawab terhadap pekerjaan yang dilakukan dan wajib mendokumentasikan kontribusinya melalui riwayat commit GitHub menggunakan akun masing-masing.
 
 Seluruh anggota berkomitmen untuk memahami sistem yang dikembangkan serta bertanggung jawab terhadap integritas, fungsionalitas, dan hasil akhir produk data.
 
 ---
-
-**Catatan:** Dokumen ini merupakan proposal rancangan produk data pada Phase 1. Implementasi data pipeline dan query engine telah diselesaikan pada Phase 2. Implementasi dashboard, visualisasi Plotly, Docker, dan deployment Hugging Face Spaces dirangkum pada catatan Phase 3 di bawah.
 
 ### Status Realisasi Phase 2 (Data Pipeline & Query Engine)
 
@@ -318,7 +280,9 @@ Seluruh anggota berkomitmen untuk memahami sistem yang dikembangkan serta bertan
 
 ## 7. Catatan Implementasi Phase 3
 
-Bagian proposal Phase 1 di atas dipertahankan sebagai catatan rancangan. Implementasi dashboard memakai skema yang dapat diverifikasi dari dataset aktual: `date`, `link`, `title`, dan `text`. Dataset tidak memiliki kolom kategori atau wilayah, sehingga aplikasi tidak menampilkan distribusi kategori/wilayah buatan. Analisis sumber menggunakan domain yang diekstrak dari URL pada kolom `link`.
+Implementasi dashboard memakai skema dataset aktual: `date`, `link`, `title`, dan `text`. Dataset tidak memiliki kolom kategori atau wilayah, sehingga aplikasi tidak menampilkan distribusi kategori/wilayah buatan. Analisis sumber menggunakan domain yang diekstrak dari URL pada kolom `link`.
+
+Tim menyatakan dosen telah mengizinkan penggunaan dataset IndoNews. Tanggal, media, dan bukti konfirmasi belum dicatat; izin ini tidak dianggap sebagai bukti bahwa sumber memiliki metadata kategori/wilayah atau tanggal valid pada setiap baris.
 
 ```mermaid
 flowchart LR
@@ -329,17 +293,22 @@ flowchart LR
     D --> E
     E --> F[Streamlit: overview, tren, eksplorasi, kualitas]
     F --> G[Plotly interaktif dan tabel]
-    F --> H[Docker / Hugging Face Spaces, port 8501]
+    F --> H[Streamlit Community Cloud; Docker untuk lokal]
 ```
 
 ### Perilaku implementasi
 
-- `src/phase3_adapter.py` menemukan file Parquet secara rekursif hanya di `data/raw/`, memeriksa kolom wajib `date`, `link`, `title`, dan `text`, lalu membuka part dengan DuckDB `union_by_name`. Kolom tanggal dinormalisasi menggunakan `TRY_CAST`; sumber Parquet tidak ditulis atau dimodifikasi.
-- DuckDB menghitung total, URL unik, kelengkapan, tren, histogram panjang teks, domain URL, dan tabel dengan filter terikat parameter. Polars menghitung kata populer pada sampel deterministik maksimal 10.000 artikel terfilter.
-- Streamlit menyimpan ringkasan dataset selama 10 menit dan hasil analisis terfilter selama 5 menit. Setiap kueri tetap membaca kolom yang dibutuhkan dari Parquet; aplikasi tidak menyalin seluruh dataset mentah ke session state.
+- `src/phase3_adapter.py` mengutamakan snapshot ringan lokal, lalu URL `hf://` yang dikonfigurasi, atau Parquet raw di `data/raw/`. Untuk sumber raw, adapter mencari part secara rekursif, memeriksa kolom `date`, `link`, `title`, `text`, dan membuka part dengan DuckDB `union_by_name`. Tanggal dinormalisasi memakai `TRY_CAST`; berkas sumber tidak ditulis ulang.
+- Tren harian, bulanan, dan tahunan di `src/news_analytics.py` memakai `src/queries.py::query_agregasi_temporal` melalui view `artikel` yang disiapkan adapter. Filter judul/isi, rentang tanggal, dan status tanggal invalid diterjemahkan ke `FilterArtikel` sebelum kueri berparameter dijalankan. Tren mingguan tetap memakai kueri Phase 3 karena modul Phase 2 belum menyediakan interval minggu. Query `src/cache.py` tetap untuk `DatasetSnapshot` Phase 2; dashboard memakai cache yang cocok untuk sumber raw, processed, snapshot, dan `hf://`.
+- DuckDB menghitung total, URL unik, kelengkapan, tren, histogram panjang teks, domain URL, dan tabel dengan filter terikat parameter. Pada raw/processed, Polars menghitung kata populer pada sampel deterministik maksimal 10.000 artikel terfilter; pada snapshot, daftar kata global berasal dari agregat offline dan tidak mengikuti filter.
+- `st.cache_data` menyimpan ringkasan dataset selama 10 menit dan hasil analisis terfilter selama 5 menit. Kunci cache mencakup deskriptor sumber/revisi dan filter; hasil diberikan sebagai salinan antarpemanggilan. `st.cache_resource` tidak dipakai untuk koneksi DuckDB karena koneksi mutable bersama berisiko pada sesi dan kueri paralel. Adapter membuka koneksi per kueri dan menutupnya setelah hasil agregat kecil dibaca. Setiap kueri tetap membaca kolom yang dibutuhkan dari Parquet; aplikasi tidak menyalin seluruh dataset mentah ke session state.
 - Tanggal invalid dipertahankan untuk analisis non-temporal; grafik waktu hanya memakai tanggal yang berhasil diparse. Tabel dan ekspor CSV dibatasi pada cuplikan yang diminta pengguna.
-- Dashboard tidak menjalankan preprocessing Phase 2 dan tidak membutuhkan `data/processed/`. Jika file tidak tersedia, UI menampilkan petunjuk penempatan data tanpa membuat statistik sintetis. Skema yang tidak cocok menghasilkan pesan error yang menyebut kolom wajib yang kurang.
+- Dashboard tidak menjalankan preprocessing Phase 2. Sumber lokal dapat berupa Parquet raw di `data/raw/` atau snapshot di `data/processed/`; sumber publik membaca Parquet snapshot dari Hugging Face Datasets. Jika sumber tidak tersedia, UI menampilkan pesan tanpa membuat statistik sintetis.
 
 ### Batas verifikasi Phase 3
 
-Adapter berhasil menemukan 441 file Parquet di `data/raw/` dan memeriksa skema `date`, `link`, `title`, dan `text`. Tes integrasi Phase 3 memakai fixture Parquet kecil untuk memverifikasi discovery rekursif, analitik DuckDB/Polars, dan empat halaman Streamlit. Statistik penuh pada dataset dan deployment Hugging Face Space belum diverifikasi.
+Adapter menemukan 441 file Parquet sumber dengan skema `date`, `link`, `title`, dan `text`. Metadata snapshot lokal mencatat **1.041.398 baris**, **1.029.485 URL unik**, **101.403 tanggal tidak valid**, dan ukuran **69.476.947 byte**. Dataset lengkap hasil deduplikasi berukuran **839.249.174 byte**. Agregasi DuckDB pada snapshot mengonfirmasi puncak **Agustus 2023: 118.224 artikel**, domain `tribunnews.com`: **107.817 artikel**, dan rata-rata panjang isi **2.343,8 karakter**. Kueri baca saja melalui `hf://datasets/abdulgofirsamjani/indonesian-news-processed/indonesian_news_dashboard.parquet` juga menghasilkan **118.224 artikel** untuk Agustus 2023.
+
+Pada Python lokal 3.13.7 dan DuckDB 1.5.0, seluruh test menghasilkan **52 passed dan 8 subtests passed**. Menurut validasi Docker manual tim, image berbasis Python **3.12.16** berhasil dibangun dengan konteks **345,90 KB** dan penggunaan disk **1,98 GB**. Container `indonews-test-6e` healthy; dashboard `localhost:8502` membaca **1.041.398 artikel** dan menampilkan Forecasting sesuai artefak. Test container menghasilkan **51 passed, 1 skipped, 8 subtests passed**; test yang skipped khusus ACL Windows pada Linux. Ruff dan compileall lulus. Hasil ini membuktikan pengujian lokal, sedangkan GitHub Actions Python 3.12 dan deployment publik harus diverifikasi sendiri.
+
+Dataset tidak memiliki kategori atau wilayah; domain URL hanya dipakai sebagai identitas sumber, bukan pengganti topik atau lokasi.
