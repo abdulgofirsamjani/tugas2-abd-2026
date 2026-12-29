@@ -4,10 +4,18 @@ import duckdb
 import streamlit as st
 
 from src.phase3_adapter import resolve_raw_dataset
-from src.ui import analytics, explorer, home, navigation, overview, quality, state, theme
+from src.ui import (
+    analytics,
+    explorer,
+    home,
+    navigation,
+    overview,
+    quality,
+    state,
+    theme,
+)
 
-
-st.set_page_config(page_title="IndoNews Analytics", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="IndoNews Analytics", layout="wide", initial_sidebar_state="auto")
 ROUTES = {
     "Beranda": home.render,
     "Ringkasan": overview.render,

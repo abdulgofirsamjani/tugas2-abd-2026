@@ -57,6 +57,12 @@
 [data-testid="InputInstructions"]:has(span:not(:empty))::after {content:"Tekan Enter"; font-size:11px}
 
 /* Navigasi mengambang dan filter */
+[data-testid="stSidebar"] {
+  background:linear-gradient(165deg,#101b42,#070d20 65%,#03050c);
+  border-right:1px solid var(--line);
+}
+[data-testid="stSidebarContent"] {padding-top:18px}
+[data-testid="stSidebar"] h1 {font-size:24px}
 div:has(> .st-key-orbit_nav) {
   position:sticky;
   top:calc(10px + env(safe-area-inset-top,0px));
@@ -172,7 +178,7 @@ div:has(> .st-key-orbit_nav) {
 .st-key-orbit_page {gap:24px; padding-top:12px; animation:enter .35s}
 .st-key-orbit_hero {animation:enter .35s}
 @keyframes enter {from {opacity:0}}
-.st-key-night, .st-key-night_sources {
+.st-key-night, .st-key-night_sources, .st-key-night_insights {
   background:linear-gradient(145deg,#101b42e8,#0a1233c9);
   border:1px solid #ffffff12;
   border-radius:20px 56px 20px 20px;
@@ -180,7 +186,7 @@ div:has(> .st-key-orbit_nav) {
   gap:14px;
   box-shadow:0 18px 48px #00000020;
 }
-.st-key-night h3, .st-key-night_sources h3 {font-size:clamp(23px,2.25vw,32px); line-height:1.16; letter-spacing:-.04em; padding-right:12px}
+.st-key-night h3, .st-key-night_sources h3, .st-key-night_insights h3 {font-size:clamp(23px,2.25vw,32px); line-height:1.16; letter-spacing:-.04em; padding-right:12px}
 .stat {
   display:flex;
   flex-direction:column;
@@ -206,6 +212,23 @@ div:has(> .st-key-orbit_nav) {
   font-variant-numeric:tabular-nums;
   overflow-wrap:anywhere;
 }
+.stApp [data-testid="stMetric"] {
+  min-height:132px;
+  height:100%;
+  padding:18px clamp(16px,1.6vw,22px);
+  border:1px solid #ffffff1c;
+  border-radius:18px;
+  background:linear-gradient(145deg,#ffffff0c,#ffffff04);
+  box-shadow:0 12px 30px #00000018;
+}
+.stApp [data-testid="stMetricValue"] {
+  color:var(--ink);
+  font:700 clamp(28px,3vw,38px)/1.12 var(--sora);
+  letter-spacing:-.045em;
+}
+.stApp .insights {counter-reset:insight; list-style:none; padding:0; margin:0}
+.stApp .insights li {counter-increment:insight; position:relative; padding:12px 8px 12px 46px; border-bottom:1px solid var(--line); color:var(--ink)}
+.stApp .insights li::before {content:counter(insight) "."; position:absolute; left:8px; color:var(--cyan); font-weight:700}
 .stApp ol:is(.ranking,.recent) {padding:0; margin:12px 0 0; list-style:none}
 .stApp [data-testid="stCaptionContainer"] {opacity:1}
 .stApp :is(.ranking,.recent) li {
@@ -301,7 +324,7 @@ div:has(> .st-key-orbit_nav) {
   .stApp h1.headline {font-size:clamp(42px,9vw,62px)}
   .st-key-hero_actions button {padding:10px 15px}
   .st-key-hero_actions button p {font-size:14px}
-  .st-key-night, .st-key-night_sources {border-top-right-radius:44px}
+  .st-key-night, .st-key-night_sources, .st-key-night_insights {border-top-right-radius:44px}
   .big {font-size:clamp(52px,14vw,68px)}
   .stat {min-height:116px}
   [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .stat) {grid-template-columns:minmax(0,1fr)}

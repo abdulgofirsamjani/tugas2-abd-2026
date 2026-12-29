@@ -1,11 +1,10 @@
 """Format angka dan tanggal pada halaman berbahasa Indonesia."""
 
+import re
 from datetime import date
 from html import escape
-import re
 
 import streamlit as st
-
 
 MONTHS = ("Januari", "Februari", "Maret", "April", "Mei", "Juni",
           "Juli", "Agustus", "September", "Oktober", "November", "Desember")
@@ -55,6 +54,14 @@ def scope(filters, *, archive=False) -> str:
 def stat(value, label: str) -> None:
     display = escape(value) if isinstance(value, str) else number(value)
     st.html(f'<div class="stat"><strong>{display}</strong>{escape(label)}</div>')
+
+
+def source_kind(dataset) -> str:
+    if dataset.dashboard:
+        return "Dashboard snapshot"
+    if {"tanggal", "panjang_isi", "salinan"}.issubset(dataset.columns):
+        return "Processed dataset"
+    return "Raw dataset"
 
 
 def dots(count: int) -> str:

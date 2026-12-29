@@ -4,19 +4,20 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from src.news_analytics import PERIODS
-from .formatting import number, period
 
+from .formatting import number, period
 
 CYAN = "#2BE4FF"
 BLUE = "#3566D6"
 
 
-def plot(fig: go.Figure, *, height: int, legend: bool = False) -> None:
+def plot(fig: go.Figure, *, height: int, title: str, legend: bool = False) -> None:
     fig.update_layout(
-        title=None, template="plotly_dark", height=height, autosize=True,
+        title={"text": title, "font": {"size": 16}}, template="plotly_dark", height=height,
+        autosize=True,
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
         font={"family": "Inter, system-ui, sans-serif", "color": "#bac6e3", "size": 12},
-        margin={"l": 12, "r": 18, "t": 12, "b": 58 if legend else 20},
+        margin={"l": 12, "r": 18, "t": 52, "b": 62 if legend else 42},
         showlegend=legend, separators=",.",
         legend={"orientation": "h", "x": 0, "y": -0.2, "yanchor": "top"},
         hoverlabel={"bgcolor": "#0D1430", "font_color": "#EEF4FF"},
@@ -65,25 +66,41 @@ def trend(frame, interval: str, *, overview: bool = False) -> None:
         )
         fig.update_layout(hovermode="x unified")
     date_format = {"Tahunan": "%Y", "Bulanan": "%m/%Y"}.get(interval, "%d/%m/%Y")
-    fig.update_xaxes(tickformat=date_format, hoverformat=date_format, nticks=6)
+    fig.update_xaxes(title_text="Periode publikasi", tickformat=date_format,
+                     hoverformat=date_format, nticks=6)
     if len(dates) <= 5:
         fig.update_xaxes(tickmode="array", tickvals=dates)
-    fig.update_yaxes(rangemode="tozero", tickformat=",.0f")
-    plot(fig, height=310 if overview else 380, legend=not overview)
+    fig.update_yaxes(title_text="Jumlah artikel", rangemode="tozero", tickformat=",.0f")
+    plot(fig, height=310 if overview else 380,
+         title="Volume artikel menurut waktu", legend=not overview)
     detail = "Hanya artikel bertanggal valid."
     if not overview:
         detail += f" Rata-rata bergerak dihitung dari {PERIODS[interval][2]} periode."
     st.caption(f"{interval} · {number(sum(counts))} artikel. {detail}")
 
 
-def bars(labels, values, *, axis: str, color: str) -> None:
+def bars(labels, values, *, title: str, x_axis: str, y_axis: str, color: str) -> None:
     fig = go.Figure(go.Bar(
         x=values, y=labels, orientation="h", marker_color=color,
         hovertemplate="%{y}<br>%{x:,.0f}<extra></extra>",
     ))
-    fig.update_xaxes(title_text=axis, rangemode="tozero", tickformat=",.0f", nticks=5)
-    fig.update_yaxes(type="category", autorange="reversed")
-    plot(fig, height=380)
+    fig.update_xaxes(title_text=x_axis, rangemode="tozero", tickformat=",.0f", nticks=5)
+    fig.update_yaxes(title_text=y_axis, type="category", autorange="reversed")
+    plot(fig, height=380, title=title)
+
+
+def length_histogram(frame) -> go.Figure:
+    """Histogram tertimbang dari bin panjang isi yang sudah dihitung DuckDB."""
+    part = frame.filter(frame["metric"] == "Isi berita").sort("length_bin")
+    fig = go.Figure(go.Histogram(
+        x=[int(value) + 500 for value in part["length_bin"]],
+        y=part["articles"].to_list(), histfunc="sum",
+        xbins={"start": 0, "end": 21000, "size": 1000},
+        marker_color=BLUE, hovertemplate="%{x:,.0f} karakter<br>%{y:,.0f} artikel<extra></extra>",
+    ))
+    fig.update_xaxes(title_text="Panjang isi (karakter; bin 1.000)", tickformat=",.0f")
+    fig.update_yaxes(title_text="Jumlah artikel", rangemode="tozero", tickformat=",.0f")
+    return fig
 
 
 def distribution(frame) -> None:
@@ -100,7 +117,12 @@ def distribution(frame) -> None:
                 f"{number(v)}+" if v >= maximum else f"{number(v)}–{number(v + step - 1)}"
                 for v in part["length_bin"]
             ]
-            bars(labels, part["articles"].to_list(), axis="Jumlah artikel", color=color)
+            bars(labels, part["articles"].to_list(),
+                 title=f"Distribusi panjang {metric.lower()}", x_axis="Jumlah artikel",
+                 y_axis="Rentang karakter", color=color)
+    if not frame.filter(frame["metric"] == "Isi berita").is_empty():
+        plot(length_histogram(frame), height=360, title="Histogram panjang isi berita")
+        st.caption("Histogram memakai jumlah artikel per bin dari agregasi DuckDB; bin terakhir mencakup 20.000 karakter atau lebih.")
 
 
 def sources(frame) -> None:
@@ -108,7 +130,9 @@ def sources(frame) -> None:
     if frame.is_empty():
         st.caption("Tidak ada domain yang dapat dibaca pada hasil ini.")
         return
-    bars(frame["domain"].to_list(), frame["articles"].to_list(), axis="Jumlah artikel", color=CYAN)
+    bars(frame["domain"].to_list(), frame["articles"].to_list(),
+         title="Domain sumber teratas", x_axis="Jumlah artikel", y_axis="Domain sumber",
+         color=CYAN)
 
 
 def keywords(frame) -> None:
@@ -117,4 +141,5 @@ def keywords(frame) -> None:
         st.caption("Tidak ada kata yang dapat dihitung.")
         return
     bars(frame["keyword"].to_list(), frame["frequency"].to_list(),
-         axis="Kemunculan dalam sampel", color=CYAN)
+         title="Kata populer", x_axis="Kemunculan dalam sampel", y_axis="Kata",
+         color=CYAN)

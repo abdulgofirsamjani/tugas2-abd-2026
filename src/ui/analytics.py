@@ -3,13 +3,23 @@
 import streamlit as st
 
 from src.news_analytics import KEYWORD_SAMPLE_LIMIT
-from . import charts, data, state
+
+from . import charts, data, forecasting, state
 from .formatting import number, scope
 
 
-def word_list(frame, source: str) -> None:
-    st.caption(f"Frekuensi pada {source.lower()} dari sampel hingga "
-               f"{number(KEYWORD_SAMPLE_LIMIT)} artikel. Pilih kata untuk menelusuri arsip.")
+def word_list(frame, source: str, *, global_snapshot: bool = False) -> None:
+    if global_snapshot:
+        st.caption(
+            f"Peringkat {source.lower()} berasal dari agregat global offline pada sampel hingga "
+            f"{number(KEYWORD_SAMPLE_LIMIT)} artikel. Filter tanggal dan kata kunci dashboard "
+            "tidak mengubah peringkat ini. Snapshot ringan tidak menyimpan kolom text; "
+            "pencarian isi berita tidak tersedia."
+        )
+    else:
+        st.caption(f"Frekuensi pada {source.lower()} dari sampel hingga "
+                   f"{number(KEYWORD_SAMPLE_LIMIT)} artikel terfilter. "
+                   "Pilih kata untuk menelusuri arsip.")
     if frame.is_empty():
         return
     maximum = frame["frequency"].max()
@@ -17,6 +27,7 @@ def word_list(frame, source: str) -> None:
         for i, (word, frequency) in enumerate(frame.iter_rows()):
             scale = 1 if frequency >= maximum*.7 else 2 if frequency >= maximum*.35 else 3
             st.button(word, key=f"word_{scale}_{i}", help=f"{number(frequency)} kemunculan",
+                      disabled=global_snapshot and source == "Isi berita",
                       on_click=state.search_word, args=(word,))
 
 
@@ -33,7 +44,7 @@ def render(dataset, filters) -> None:
     st.title("Analisis")
     st.caption(scope(filters))
     selected = st.segmented_control(
-        "Jenis analisis", ["Tren", "Distribusi teks", "Kata populer", "Sumber"],
+        "Jenis analisis", ["Tren", "Distribusi teks", "Kata populer", "Sumber", "Forecasting"],
         default=st.session_state.analysis_view, key="analysis_segment", required=True,
         on_change=select_view, label_visibility="collapsed",
     )
@@ -50,9 +61,12 @@ def render(dataset, filters) -> None:
             with st.container(key="night"):
                 words, ranking = st.columns([5, 7], gap="medium")
                 with words:
-                    word_list(frame, filters.keyword_source)
+                    word_list(frame, filters.keyword_source, global_snapshot=dataset.dashboard)
                 with ranking:
                     charts.keywords(frame)
-        else:
+        elif selected == "Sumber":
             with st.container(key="night"):
                 charts.sources(data.sources(dataset, **filters.query))
+        else:
+            with st.container(key="night"):
+                forecasting.render()
