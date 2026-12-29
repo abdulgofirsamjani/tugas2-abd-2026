@@ -16,6 +16,9 @@ venv/
 data/raw/
 data/processed/
 *.[pP][aA][rR][qQ][uU][eE][tT]
+# Hanya dua agregat forecasting kecil yang boleh dilacak; Parquet sumber tetap diabaikan.
+!data/forecasting/daily_article_volume.parquet
+!data/forecasting/forecast_predictions.parquet
 *.csv
 *.zip
 *.tar.gz
